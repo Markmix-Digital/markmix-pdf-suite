@@ -4,9 +4,10 @@ import { Heart, GitBranch as Github, Briefcase, Send, Coffee, Smartphone } from 
 import { useSeo, MARKMIX, REPO } from '../components/Layout'
 import changelog from '../changelog.json'
 
-// Fill these in once the accounts exist. Buttons stay hidden until a link is set.
+// Donations go through the Markmix Digital website's Donate page (mobile money and card in Paystack's
+// popup, managed in the Markmix dashboard). The other buttons stay hidden until a link is set.
 export const SUPPORT_LINKS = {
-  paystack: '', // e.g. https://paystack.com/pay/markmix  (mobile money & cards in Ghana)
+  paystack: `${MARKMIX}/donate?project=markmix-pdf-suite`,
   buyMeACoffee: '', // e.g. https://buymeacoffee.com/markmix
   githubSponsors: '' // e.g. https://github.com/sponsors/onebismark
 }
@@ -23,7 +24,7 @@ export function Support() {
         <h2 style={{ marginTop: 0 }}>Donate</h2>
         {has ? (
           <div className="row">
-            {SUPPORT_LINKS.paystack && <a className="btn btn-primary" href={SUPPORT_LINKS.paystack} target="_blank" rel="noopener"><Smartphone size={18} /> Mobile money or card (Ghana)</a>}
+            {SUPPORT_LINKS.paystack && <a className="btn btn-primary" href={SUPPORT_LINKS.paystack} target="_blank" rel="noopener"><Smartphone size={18} /> Donate with mobile money or card</a>}
             {SUPPORT_LINKS.buyMeACoffee && <a className="btn btn-outline" href={SUPPORT_LINKS.buyMeACoffee} target="_blank" rel="noopener"><Coffee size={18} /> Buy me a coffee</a>}
             {SUPPORT_LINKS.githubSponsors && <a className="btn btn-outline" href={SUPPORT_LINKS.githubSponsors} target="_blank" rel="noopener"><Github size={18} /> GitHub Sponsors</a>}
           </div>

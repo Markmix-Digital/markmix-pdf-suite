@@ -11,6 +11,22 @@ export type OcrResult = { text: string; words: OcrWord[]; width: number; height:
 
 type Worker = { recognize: (img: any, opts?: any, out?: any) => Promise<{ data: any }>; terminate: () => Promise<any> }
 
+const warm = new Map<string, Promise<Worker>>()
+
+/**
+ * Get an OCR worker for these languages, reusing one that is already loaded. Call it as soon as the
+ * visitor picks a file, so the engine loads while they choose their options.
+ */
+export function getOcr(langs: string[], onProgress?: (v: number, label: string) => void): Promise<Worker> {
+  const key = langs.join('+')
+  let w = warm.get(key)
+  if (!w) {
+    w = createOcr(langs, onProgress).catch(e => { warm.delete(key); throw e })
+    warm.set(key, w)
+  }
+  return w
+}
+
 /** Start an OCR worker. English is served from our own site; other languages come from jsDelivr. */
 export async function createOcr(langs: string[], onProgress?: (v: number, label: string) => void): Promise<Worker> {
   const { createWorker } = await import('tesseract.js')

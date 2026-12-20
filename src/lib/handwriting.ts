@@ -11,7 +11,8 @@ export function loadHandwriting(onProgress?: (v: number, label: string) => void)
       const { pipeline, env } = await import('@huggingface/transformers')
       env.allowLocalModels = false
       const files: Record<string, { loaded: number; total: number }> = {}
-      const device = (navigator as any).gpu ? 'webgpu' : 'wasm'
+      // The small quantized model runs best on the processor (wasm) and keeps the download small.
+      const device = 'wasm'
       return pipeline('image-to-text', HW_MODEL, {
         dtype: 'q8',
         device,
@@ -86,15 +87,27 @@ export function splitLines(src: HTMLCanvasElement): HTMLCanvasElement[] {
   return lines.length ? lines : [src]
 }
 
+/** Has the handwriting model already been downloaded on this device? */
+export async function handwritingReady(): Promise<boolean> {
+  try {
+    const cache = await caches.open('transformers-cache')
+    const keys = await cache.keys()
+    return keys.some(k => k.url.includes('trocr-small-handwritten') && k.url.includes('decoder'))
+  } catch { return false }
+}
+
 export async function readHandwriting(page: HTMLCanvasElement, onProgress: (v: number, label: string) => void): Promise<string> {
   const reader = await loadHandwriting(onProgress)
   const lines = splitLines(page)
   const out: string[] = []
-  for (let i = 0; i < lines.length; i++) {
-    onProgress(0.5 + (0.5 * i) / lines.length, `Reading line ${i + 1} of ${lines.length}…`)
-    const res = await reader(lines[i].toDataURL('image/png'), { max_new_tokens: 64 })
-    const text = (Array.isArray(res) ? res[0]?.generated_text : res?.generated_text) ?? ''
-    if (text.trim()) out.push(text.trim())
+  // Several lines at a time: much faster than one by one, especially on the graphics chip.
+  const BATCH = 4
+  for (let i = 0; i < lines.length; i += BATCH) {
+    onProgress(0.5 + (0.5 * i) / lines.length, `Reading lines ${i + 1}–${Math.min(lines.length, i + BATCH)} of ${lines.length}…`)
+    const batch = lines.slice(i, i + BATCH).map(c => c.toDataURL('image/png'))
+    const res = await reader(batch.length === 1 ? batch[0] : batch, { max_new_tokens: 64 })
+    const list = (Array.isArray(res) ? res : [res]).map((r: any) => (Array.isArray(r) ? r[0] : r)?.generated_text ?? '')
+    for (const text of list) if (text.trim()) out.push(text.trim())
   }
   return out.join('\n')
 }

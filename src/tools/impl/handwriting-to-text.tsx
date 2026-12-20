@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Copy, Download, FileText } from 'lucide-react'
 import { FileDrop } from '../../components/FileDrop'
 import { FileList } from '../../components/FileList'
@@ -6,8 +6,8 @@ import { Progress, ErrorNote } from '../../components/Result'
 import { useJob } from '../../components/useJob'
 import { downloadBlob } from '../../lib/files'
 import { IMAGE_ACCEPT, decodeImage, bitmapToCanvas } from '../../lib/image'
-import { HW_MODEL_SIZE, readHandwriting } from '../../lib/handwriting'
-import { createOcr, recognize } from '../../lib/ocr'
+import { HW_MODEL_SIZE, handwritingReady, loadHandwriting, readHandwriting } from '../../lib/handwriting'
+import { getOcr, recognize } from '../../lib/ocr'
 import { textToDocx } from '../../lib/docxOut'
 
 type Mode = 'hand' | 'print'
@@ -17,11 +17,19 @@ export default function HandwritingToText() {
   const [mode, setMode] = useState<Mode>('hand')
   const [text, setText] = useState('')
   const [copied, setCopied] = useState(false)
+  const [ready, setReady] = useState<boolean | null>(null)
+  const [dl, setDl] = useState<{ v: number; label: string } | null>(null)
   const job = useJob()
+  useEffect(() => { handwritingReady().then(setReady) }, [])
+  const download = async () => {
+    setDl({ v: 0, label: 'Starting download…' })
+    try { await loadHandwriting((v, label) => setDl({ v: v / 0.5, label })); setReady(true) } catch { job.setError('The download stopped. Check your connection and try again.') }
+    setDl(null)
+  }
 
   const go = () => job.run(async p => {
     const parts: string[] = []
-    const ocr = mode === 'print' ? await createOcr(['eng'], p) : null
+    const ocr = mode === 'print' ? await getOcr(['eng'], p) : null
     try {
       for (let i = 0; i < files.length; i++) {
         const bmp = await decodeImage(files[i])
@@ -30,7 +38,7 @@ export default function HandwritingToText() {
         if (ocr) { step(0.3, 'Reading text…'); parts.push((await recognize(ocr, c)).text) }
         else parts.push(await readHandwriting(c, step))
       }
-    } finally { await ocr?.terminate() }
+    } finally { /* keep the OCR engine loaded */ }
     const t = parts.join('\n\n').trim()
     if (!t) throw new Error('No writing was found. Try a clearer, well-lit photo taken straight from above.')
     setText(t)
@@ -51,7 +59,15 @@ export default function HandwritingToText() {
   if (!files.length) return (
     <div className="stack">
       <FileDrop accept={IMAGE_ACCEPT} multiple camera onFiles={setFiles} hint="Photos of handwritten notes, letters or forms. Take them straight from above in good light." />
-      <div className="note">Handwriting is read by an AI model (about {HW_MODEL_SIZE}) that downloads once and then works offline. Works best with neat English handwriting on plain or lined paper.</div>
+      {ready ? <div className="note">✓ The handwriting AI is on this device and works offline.</div> : (
+        <div className="note stack" style={{ gap: 8 }}>
+          <span>Handwriting is read by an AI model (about {HW_MODEL_SIZE}) that downloads once and then works offline. On mobile data, download it on Wi‑Fi first.</span>
+          {dl ? <><span>{dl.label}</span><div className="progress"><div style={{ width: `${Math.round(Math.min(1, dl.v) * 100)}%` }} /></div></>
+            : <div><button className="btn btn-sm btn-outline" onClick={download}>Download the handwriting AI now</button></div>}
+        </div>
+      )}
+      <ErrorNote error={job.error} />
+      <div className="status">Works best with neat English handwriting on plain or lined paper.</div>
     </div>
   )
   return (

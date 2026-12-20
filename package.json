@@ -16,6 +16,7 @@
     "@imgly/background-removal": "^1.7.0",
     "@neslinesli93/qpdf-wasm": "^0.3.1",
     "@tensorflow/tfjs": "^4.11.0",
+    "@tensorflow/tfjs-backend-webgpu": "^4.11.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tiptap/extension-highlight": "^3.35.3",
     "@tiptap/extension-image": "^3.35.3",

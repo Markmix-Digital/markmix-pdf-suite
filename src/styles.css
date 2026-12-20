@@ -74,7 +74,8 @@ h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; }
 .container { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
 
 /* Header */
-.header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+/* Solid header: blurred see-through headers make scrolling slow on cheaper phones. */
+.header { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border); }
 .header-inner { display: flex; align-items: center; gap: 16px; height: 62px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 700; letter-spacing: -.01em; }
 .brand img { width: 32px; height: 32px; }
@@ -140,12 +141,13 @@ label.field, div.field { display: grid; gap: 6px; font-size: 14px; font-weight: 
 .tab.on { background: var(--text); color: var(--bg); border-color: var(--text); }
 
 /* Tool grid */
-.cat-block { margin-top: 22px; }
+.cat-block { margin-top: 22px; content-visibility: auto; contain-intrinsic-size: auto 320px; }
 .cat-block h2 { font-size: 18px; display: flex; align-items: center; gap: 10px; }
 .cat-dot { width: 10px; height: 10px; border-radius: 99px; display: inline-block; }
 .tools { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.tool-card { display: flex; gap: 14px; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: border-color .15s, transform .15s, box-shadow .15s; }
-.tool-card:hover { border-color: var(--tc); transform: translateY(-2px); box-shadow: var(--shadow); }
+.tool-card { display: flex; gap: 14px; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: border-color .15s; }
+.tool-card:hover { border-color: var(--tc); }
+@media (hover: hover) { .tool-card:hover { box-shadow: var(--shadow); } }
 .tool-ic { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--tc); background: color-mix(in srgb, var(--tc) 13%, transparent); }
 .tool-card h3 { font-size: 15.5px; margin: 1px 0 3px; }
 .tool-card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
@@ -236,4 +238,5 @@ label.field, div.field { display: grid; gap: 6px; font-size: 14px; font-weight: 
 
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation-duration: .01ms !important; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

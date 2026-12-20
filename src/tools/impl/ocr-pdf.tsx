@@ -8,7 +8,7 @@ import { useJob } from '../../components/useJob'
 import { baseName, canvasToBlob, downloadBlob, isPdf, pdfBlob, readBytes, type OutFile } from '../../lib/files'
 import { IMAGE_ACCEPT, decodeImage, bitmapToCanvas } from '../../lib/image'
 import { openPdf, renderPage } from '../../lib/pdf'
-import { addTextLayer, createOcr, OCR_LANGS, recognize } from '../../lib/ocr'
+import { addTextLayer, getOcr, OCR_LANGS, recognize } from '../../lib/ocr'
 
 export default function OcrPdf() {
   const [files, setFiles] = useState<File[]>([])
@@ -18,7 +18,8 @@ export default function OcrPdf() {
   const job = useJob()
 
   const go = () => job.run(async p => {
-    const worker = await createOcr([lang], p)
+    p(0.02, 'Loading text recognition…')
+    const worker = await getOcr([lang])
     const out: OutFile[] = []
     const allText: string[] = []
     try {
@@ -53,9 +54,7 @@ export default function OcrPdf() {
           out.push({ name: `${baseName(file.name)}-searchable.pdf`, blob: pdfBlob(await doc.save()) })
         }
       }
-    } finally {
-      await worker.terminate()
-    }
+    } finally { /* the worker stays loaded for the next file */ }
     const t = allText.join('\n\n').trim()
     if (!t) throw new Error('No text could be found. Make sure the scan is clear, upright and in the language you picked.')
     setText(t)
@@ -76,13 +75,13 @@ export default function OcrPdf() {
       </div>}
     </div>
   )
-  if (!files.length) return <FileDrop accept={`application/pdf,.pdf,${IMAGE_ACCEPT}`} multiple camera onFiles={setFiles} hint="Scanned PDFs, photos of documents or screenshots." />
+  if (!files.length) return <FileDrop accept={`application/pdf,.pdf,${IMAGE_ACCEPT}`} multiple camera onFiles={f => { setFiles(f); getOcr([lang]).catch(() => {}) }} hint="Scanned PDFs, photos of documents or screenshots." />
   return (
     <div className="stack">
       <div className="panel stack">
         <FileList files={files} onChange={setFiles} />
         <label className="field">Language of the text
-          <select className="select" value={lang} onChange={e => setLang(e.target.value)}>{OCR_LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <select className="select" value={lang} onChange={e => { setLang(e.target.value); getOcr([e.target.value]).catch(() => {}) }}>{OCR_LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           {lang !== 'eng' && <span className="hint">This language downloads once (about 2–10 MB).</span>}
         </label>
         <div className="note">You'll get a searchable PDF (looks the same, but text can be found and copied) and a plain text file.</div>

@@ -6,7 +6,7 @@ import { Result, Progress, ErrorNote } from '../../components/Result'
 import { useJob, tick } from '../../components/useJob'
 import { canvasToBlob, pdfBlob } from '../../lib/files'
 import { IMAGE_ACCEPT, decodeImage, bitmapToCanvas } from '../../lib/image'
-import { applyFilter, detectCorners, rotate90, warp, type Pt, type ScanFilter } from '../../lib/scan'
+import { detectCorners, filterPage, rotatePixels, warpPage, type Pt, type ScanFilter } from '../../lib/pixels'
 import { PAPER } from '../../lib/pdfdraw'
 
 type Shot = { id: number; canvas: HTMLCanvasElement; preview: string; corners: Pt[] }
@@ -52,7 +52,7 @@ export default function DocumentScanner() {
       const bmp = await decodeImage(f)
       const canvas = bitmapToCanvas(bmp, 2600); bmp.close()
       const small = bitmapToCanvas(canvas, 900)
-      added.push({ id: seq++, canvas, preview: small.toDataURL('image/jpeg', 0.85), corners: detectCorners(canvas) })
+      added.push({ id: seq++, canvas, preview: small.toDataURL('image/jpeg', 0.85), corners: await detectCorners(canvas) })
       await tick()
     }
     setShots(s => { setCur(s.length); return [...s, ...added] })
@@ -60,30 +60,31 @@ export default function DocumentScanner() {
   }
 
   const shot = shots[cur]
-  const process = (s: Shot, maxSide = 2200) => {
-    const c = warp(s.canvas, s.corners.map(([x, y]) => [x * s.canvas.width, y * s.canvas.height] as Pt), maxSide)
-    applyFilter(c, filter)
-    return c
-  }
+  // Straightening and cleaning run in the background worker, so the page stays smooth.
+  const process = async (s: Shot, maxSide = 2200) => filterPage(await warpPage(s.canvas, s.corners, maxSide), filter)
 
   // Live preview of the current page with the chosen filter.
   useEffect(() => {
     if (!shot) return
-    const t = setTimeout(() => setPreview(process(shot, 700).toDataURL('image/jpeg', 0.8)), 150)
-    return () => clearTimeout(t)
+    let live = true
+    const t = setTimeout(async () => { const c = await process(shot, 700); if (live) setPreview(c.toDataURL('image/jpeg', 0.8)) }, 150)
+    return () => { live = false; clearTimeout(t) }
   }, [shot, filter]) // eslint-disable-line
 
-  const rotate = () => setShots(s => s.map((x, i) => {
-    if (i !== cur) return x
-    const canvas = rotate90(x.canvas)
-    return { ...x, canvas, preview: bitmapToCanvas(canvas, 900).toDataURL('image/jpeg', 0.85), corners: x.corners.map(([px, py]) => [1 - py, px] as Pt).slice(-1).concat(x.corners.map(([px, py]) => [1 - py, px] as Pt).slice(0, 3)) }
-  }))
+  const rotate = async () => {
+    const x = shots[cur]
+    if (!x) return
+    const canvas = await rotatePixels(x.canvas)
+    const m = x.corners.map(([px, py]) => [1 - py, px] as Pt)
+    const next = { ...x, canvas, preview: bitmapToCanvas(canvas, 900).toDataURL('image/jpeg', 0.85), corners: m.slice(-1).concat(m.slice(0, 3)) }
+    setShots(s => s.map((y, i) => (i === cur ? next : y)))
+  }
 
   const make = () => job.run(async p => {
     const doc = await PDFDocument.create()
     for (let i = 0; i < shots.length; i++) {
       p(i / shots.length, `Page ${i + 1} of ${shots.length}…`); await tick()
-      const c = process(shots[i])
+      const c = await process(shots[i])
       const jpg = await doc.embedJpg(new Uint8Array(await (await canvasToBlob(c, 'image/jpeg', filter === 'bw' ? 0.8 : 0.88)).arrayBuffer()))
       let W: number, H: number
       if (size === 'fit') { W = c.width * 0.36; H = c.height * 0.36 } // ~200 dpi

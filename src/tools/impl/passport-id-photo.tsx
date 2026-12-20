@@ -6,7 +6,7 @@ import { useJob } from '../../components/useJob'
 import { canvasToBlob, pdfBlob } from '../../lib/files'
 import { IMAGE_ACCEPT, decodeImage, bitmapToCanvas } from '../../lib/image'
 import { mm } from '../../lib/pdfdraw'
-import { BG_MODEL_SIZE, flattenOn, removeBackground } from '../../lib/bgremove'
+import { BG_SIZES, flattenOn, preloadPeopleModel, removeBackground } from '../../lib/bgremove'
 
 const PRESETS = [
   { id: '35x45', label: '35 × 45 mm', hint: 'Most passports and visas (UK, EU/Schengen, Ghana, Nigeria and many more)', w: 35, h: 45 },
@@ -48,6 +48,11 @@ export default function PassportPhoto() {
   }) : o
   useEffect(() => { if (bmp) setOff(clamp({ x: (FW - bmp.width * s) / 2, y: (FH - bmp.height * s) / 2 })) }, [bmp, W, H]) // eslint-disable-line
   useEffect(() => { setOff(o => clamp(o)) }, [zoom]) // eslint-disable-line
+  // Most people want a new background: get the small portrait AI ready while they line up the photo.
+  useEffect(() => {
+    const c = (navigator as any).connection
+    if (bmp && bg !== 'original' && !c?.saveData && !/2g/.test(c?.effectiveType ?? '')) preloadPeopleModel()
+  }, [bmp, bg])
 
   const crop = async () => {
     const pxW = Math.round((W / 25.4) * DPI), pxH = Math.round((H / 25.4) * DPI)
@@ -63,7 +68,7 @@ export default function PassportPhoto() {
     let photo = await crop()
     if (bg !== 'original') {
       p(0.1, 'Removing background…')
-      const cut = await removeBackground(await canvasToBlob(photo, 'image/png'), p)
+      const cut = await removeBackground(await canvasToBlob(photo, 'image/png'), p, 'people')
       photo = await flattenOn(cut, bg)
     }
     p(0.9, 'Making print sheet…')
@@ -136,7 +141,7 @@ export default function PassportPhoto() {
       <div className="panel stack">
         <div className="field">Background
           <div className="row">{BGS.map(([v, l]) => <button key={v} className={`btn btn-sm ${bg === v ? 'btn-primary' : 'btn-outline'}`} onClick={() => setBg(v)}>{l}</button>)}</div>
-          {bg !== 'original' && <span className="hint">Uses AI to replace the background. The model (about {BG_MODEL_SIZE}) downloads once.</span>}
+          {bg !== 'original' && <span className="hint">Uses AI to replace the background. The model (about {BG_SIZES.people}) downloads once.</span>}
         </div>
         <div className="grid-2">
           <label className="field">Print on
