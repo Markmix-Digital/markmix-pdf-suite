@@ -1,0 +1,58 @@
+{
+  "categories": [
+    { "id": "organize", "name": "Organize" },
+    { "id": "optimize", "name": "Optimize & Print" },
+    { "id": "to-pdf", "name": "Convert to PDF" },
+    { "id": "from-pdf", "name": "Convert from PDF" },
+    { "id": "edit", "name": "Edit" },
+    { "id": "security", "name": "Security & Signing" },
+    { "id": "scan", "name": "Scan & Text" },
+    { "id": "image", "name": "Image Tools" },
+    { "id": "write", "name": "Write" }
+  ],
+  "tools": [
+    { "slug": "merge-pdf", "name": "Merge PDF", "category": "organize", "icon": "Combine", "short": "Combine several PDFs into one, in the order you want.", "seo": "Merge PDF files online for free. Combine multiple PDFs into one document in your browser — no upload, no sign-up." },
+    { "slug": "split-pdf", "name": "Split PDF", "category": "organize", "icon": "Scissors", "short": "Split by ranges, extract pages or remove pages.", "seo": "Split PDF files for free. Extract pages, remove pages or split by ranges — privately in your browser." },
+    { "slug": "organize-pdf", "name": "Organize PDF", "category": "organize", "icon": "LayoutGrid", "short": "Reorder, rotate, delete and add pages visually.", "seo": "Organize PDF pages for free. Reorder, rotate, delete and insert pages in your browser." },
+    { "slug": "compare-pdf", "name": "Compare PDF", "category": "organize", "icon": "GitCompare", "short": "See text differences between two PDF versions.", "seo": "Compare two PDF files for free and see every text change highlighted side by side." },
+
+    { "slug": "compress-pdf", "name": "Compress PDF", "category": "optimize", "icon": "Minimize2", "short": "Make PDFs smaller for email and WhatsApp.", "seo": "Compress PDF files for free. Reduce PDF size for email and WhatsApp without uploading your file." },
+    { "slug": "repair-pdf", "name": "Repair PDF", "category": "optimize", "icon": "Wrench", "short": "Fix damaged or corrupt PDF files.", "seo": "Repair damaged or corrupt PDF files for free, right in your browser." },
+    { "slug": "grayscale-pdf", "name": "Grayscale PDF", "category": "optimize", "icon": "Contrast", "short": "Turn colour PDFs black & white to save ink.", "seo": "Convert a colour PDF to grayscale (black and white) for free and save printer ink." },
+    { "slug": "booklet-print-layout", "name": "Booklet & Print Layout", "category": "optimize", "icon": "BookOpen", "short": "Booklets and 2, 4 or 8 pages per sheet.", "seo": "Make booklets and print several PDF pages per sheet (2-up, 4-up, 8-up) for free." },
+
+    { "slug": "jpg-to-pdf", "name": "JPG to PDF", "category": "to-pdf", "icon": "ImagePlus", "short": "Photos and images to PDF — use your camera too.", "seo": "Convert JPG, PNG and other images to PDF for free. Take photos with your camera and turn them into a PDF." },
+    { "slug": "word-to-pdf", "name": "Word to PDF", "category": "to-pdf", "icon": "FileText", "short": "Convert DOCX documents to PDF.", "seo": "Convert Word (DOCX) to PDF for free, privately in your browser." },
+    { "slug": "excel-to-pdf", "name": "Excel to PDF", "category": "to-pdf", "icon": "Sheet", "short": "Convert XLSX spreadsheets to PDF.", "seo": "Convert Excel (XLSX) spreadsheets to PDF for free in your browser." },
+    { "slug": "powerpoint-to-pdf", "name": "PowerPoint to PDF", "category": "to-pdf", "icon": "Presentation", "short": "Convert PPTX slides to PDF.", "seo": "Convert PowerPoint (PPTX) slides to PDF for free in your browser." },
+
+    { "slug": "pdf-to-jpg", "name": "PDF to JPG", "category": "from-pdf", "icon": "Image", "short": "Turn every page into a JPG or PNG image.", "seo": "Convert PDF pages to JPG or PNG images for free, in high quality." },
+    { "slug": "pdf-to-word", "name": "PDF to Word", "category": "from-pdf", "icon": "FileType", "short": "Turn PDFs into editable DOCX files.", "seo": "Convert PDF to editable Word (DOCX) for free, privately in your browser." },
+    { "slug": "pdf-to-excel", "name": "PDF to Excel", "category": "from-pdf", "icon": "Table", "short": "Pull tables from PDFs into spreadsheets.", "seo": "Convert PDF tables to Excel (XLSX) for free in your browser." },
+    { "slug": "pdf-to-markdown", "name": "PDF to Markdown", "category": "from-pdf", "icon": "Hash", "short": "Convert PDFs to clean Markdown text.", "seo": "Convert PDF to Markdown for free, keeping headings, lists and paragraphs." },
+
+    { "slug": "edit-pdf", "name": "Edit PDF", "category": "edit", "icon": "PenLine", "short": "Add text, images, shapes and drawings.", "seo": "Edit PDF for free. Add text, images, shapes and freehand drawings to any PDF." },
+    { "slug": "rotate-pdf", "name": "Rotate PDF", "category": "edit", "icon": "RotateCw", "short": "Rotate all pages or just the ones you pick.", "seo": "Rotate PDF pages for free — all pages or selected ones." },
+    { "slug": "page-numbers", "name": "Page Numbers", "category": "edit", "icon": "ListOrdered", "short": "Add page numbers in the position and style you want.", "seo": "Add page numbers to a PDF for free. Choose position, format and starting number." },
+    { "slug": "watermark-pdf", "name": "Watermark", "category": "edit", "icon": "Stamp", "short": "Stamp text or a logo over your PDF.", "seo": "Add a text or image watermark to a PDF for free." },
+    { "slug": "crop-pdf", "name": "Crop PDF", "category": "edit", "icon": "Crop", "short": "Trim margins on one page or the whole document.", "seo": "Crop PDF pages and trim margins for free in your browser." },
+    { "slug": "pdf-forms", "name": "PDF Forms", "category": "edit", "icon": "ClipboardList", "short": "Fill in forms or add your own fields.", "seo": "Fill PDF forms for free and add your own text fields and checkboxes." },
+
+    { "slug": "unlock-pdf", "name": "Unlock PDF", "category": "security", "icon": "LockOpen", "short": "Remove a password you know from a PDF.", "seo": "Remove the password from a PDF you have access to, for free." },
+    { "slug": "protect-pdf", "name": "Protect PDF", "category": "security", "icon": "Lock", "short": "Add a password and strong AES-256 encryption.", "seo": "Password-protect a PDF with AES-256 encryption for free." },
+    { "slug": "sign-pdf", "name": "Sign PDF", "category": "security", "icon": "Signature", "short": "Draw, type or upload your signature and place it.", "seo": "Sign a PDF for free. Draw, type or upload your signature and place it anywhere." },
+    { "slug": "redact-pdf", "name": "Redact PDF", "category": "security", "icon": "EyeOff", "short": "Black out sensitive information for good.", "seo": "Redact PDF for free. Permanently black out sensitive text and images." },
+
+    { "slug": "document-scanner", "name": "Document Scanner", "category": "scan", "icon": "ScanLine", "short": "Snap pages; we straighten and clean them into a PDF.", "seo": "Free document scanner. Take photos of pages and get a straight, clean PDF scan." },
+    { "slug": "ocr-pdf", "name": "OCR PDF", "category": "scan", "icon": "ScanText", "short": "Make scanned PDFs and images searchable text.", "seo": "Free OCR. Turn scanned PDFs and images into searchable, copyable text." },
+    { "slug": "handwriting-to-text", "name": "Handwriting to Text", "category": "scan", "icon": "NotebookPen", "short": "Turn photos of handwritten notes into text.", "seo": "Convert handwriting to text for free. Turn photos of handwritten notes into editable text." },
+
+    { "slug": "image-enhancer", "name": "Image Enhancer", "category": "image", "icon": "Sparkles", "short": "Sharpen, clean and brighten photos with AI.", "seo": "Free AI image enhancer. Sharpen blurry photos, remove noise and fix WhatsApp blur." },
+    { "slug": "background-remover", "name": "Background Remover", "category": "image", "icon": "Eraser", "short": "Remove the background from any photo.", "seo": "Remove image backgrounds for free with AI, privately in your browser." },
+    { "slug": "passport-id-photo", "name": "Passport & ID Photo", "category": "image", "icon": "Contact", "short": "Passport, visa and ID photos, ready to print on A4 or photo paper.", "seo": "Free passport and ID photo maker. Crop to passport, visa or ID size and print several on A4." },
+    { "slug": "image-converter", "name": "Image Converter & Resizer", "category": "image", "icon": "RefreshCw", "short": "Convert JPG, PNG, WebP, HEIC and resize or compress.", "seo": "Convert images between JPG, PNG, WebP and HEIC, and resize or compress them for free." },
+
+    { "slug": "markmix-writer", "name": "Markmix Writer", "category": "write", "icon": "Type", "short": "Write documents and save as Word, PDF and more.", "seo": "Markmix Writer: a free online word processor. Write and save as Word, PDF, TXT, Markdown, HTML or RTF." }
+  ],
+  "featured": ["markmix-writer", "image-enhancer", "handwriting-to-text", "document-scanner"]
+}
