@@ -1,7 +1,7 @@
 import { StandardFonts, degrees, pushGraphicsState, popGraphicsState, setTextRenderingMode, setCharacterSqueeze, TextRenderingMode, type PDFDocument, type PDFFont, type PDFPage } from '@cantoo/pdf-lib'
 import { displaySize, toMedia } from './pdfdraw'
 
-import { oneTime } from './platform'
+import { HQ, oneTime } from './platform'
 
 export const OCR_LANGS: [string, string][] = [
   ['eng', 'English'], ['fra', 'French'], ['spa', 'Spanish'], ['por', 'Portuguese'], ['deu', 'German'],
@@ -35,7 +35,9 @@ export async function createOcr(langs: string[], onProgress?: (v: number, label:
   return createWorker(langs, 1, {
     workerPath: '/engines/ocr/worker.min.js',
     corePath: '/engines/ocr/core',
-    langPath: '/engines/ocr/lang', // every language is served from our own site (and inside the desktop app)
+    // Every language is served from our own site. The apps use the most accurate English model.
+    langPath: HQ && langs.length === 1 && langs[0] === 'eng' ? '/engines/ocr/lang-best' : '/engines/ocr/lang',
+    ...(HQ ? { cacheMethod: 'none' } : {}),
     gzip: true,
     logger: (m: { status: string; progress: number }) => {
       if (!onProgress) return

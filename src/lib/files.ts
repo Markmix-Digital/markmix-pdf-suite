@@ -19,7 +19,26 @@ export function pdfBlob(bytes: Uint8Array): Blob {
   return new Blob([bytes as BlobPart], { type: 'application/pdf' })
 }
 
+/** In the apps: a "Save as" window, then the file is written where the person chose. */
+async function saveInApp(blob: Blob, name: string): Promise<boolean> {
+  const t = (window as any).__TAURI__
+  if (!t?.dialog?.save || !t?.fs?.writeFile) return false
+  const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : ''
+  const path = await t.dialog.save({ defaultPath: name, filters: ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : [] })
+  if (!path) return true // cancelled
+  await t.fs.writeFile(path, new Uint8Array(await blob.arrayBuffer()))
+  return true
+}
+
 export function downloadBlob(blob: Blob, name: string) {
+  if ((window as any).__TAURI__) {
+    saveInApp(blob, name).then(done => { if (!done) browserDownload(blob, name) }).catch(e => { console.warn('save failed', e); browserDownload(blob, name) })
+    return
+  }
+  browserDownload(blob, name)
+}
+
+function browserDownload(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

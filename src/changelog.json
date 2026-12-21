@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.0",
+    "date": "December 2026",
+    "changes": [
+      "New tool: Compress Files. Shrinks photos, PDFs, Word/Excel/PowerPoint, videos, music and any other file, at the same quality. PNGs and WAV/FLAC music are compressed losslessly.",
+      "Compress PDF now re-encodes photos with MozJPEG: same look, smaller files.",
+      "Apps for Mac, Linux and Android, alongside Windows.",
+      "The apps include high-quality engines: LibreOffice (perfect Office to PDF, plus .doc, .xls, .ppt and OpenDocument), Ghostscript PDF compression, a multi-core video engine, the most accurate English OCR, and larger AI models for background removal and photo enhancement.",
+      "In the apps, finished files open a Save as window so you choose where they go."
+    ]
+  },
+  {
     "version": "1.2.0",
     "date": "December 2026",
     "changes": [

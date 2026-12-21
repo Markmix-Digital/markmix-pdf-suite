@@ -9,7 +9,7 @@ import { useSeo } from '../components/Layout'
 // Extra words people type, so search finds the right tool.
 const synonyms: Record<string, string> = {
   'merge-pdf': 'combine join', 'split-pdf': 'extract remove delete pages separate', 'organize-pdf': 'reorder sort arrange delete insert pages',
-  'compress-pdf': 'reduce shrink smaller size whatsapp email', 'repair-pdf': 'fix broken corrupt damaged', 'grayscale-pdf': 'black white ink',
+  'compress-pdf': 'reduce shrink smaller size whatsapp email', 'compress-files': 'reduce shrink smaller size photo image video mp4 audio mp3 music word excel powerpoint zip any file whatsapp email', 'repair-pdf': 'fix broken corrupt damaged', 'grayscale-pdf': 'black white ink',
   'booklet-print-layout': 'print n-up 2 4 8 per sheet pamphlet programme', 'jpg-to-pdf': 'image photo png picture camera',
   'word-to-pdf': 'docx doc', 'excel-to-pdf': 'xlsx spreadsheet', 'powerpoint-to-pdf': 'pptx slides ppt', 'pdf-to-jpg': 'image png picture',
   'pdf-to-word': 'docx doc editable', 'pdf-to-excel': 'xlsx table spreadsheet', 'pdf-to-markdown': 'md text',

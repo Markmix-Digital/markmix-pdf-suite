@@ -16,6 +16,7 @@ const Changelog = lazy(() => Static().then(m => ({ default: m.Changelog })))
 const Feedback = lazy(() => Static().then(m => ({ default: m.Feedback })))
 const Share = lazy(() => import('./pages/Share'))
 const Offline = lazy(() => import('./pages/Offline'))
+const SelfTest = lazy(() => import('./pages/SelfTest'))
 
 function ScrollTop() {
   const { pathname } = useLocation()
@@ -50,6 +51,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/share" element={<Share />} />
             <Route path="/offline" element={<Offline />} />
+            <Route path="/selftest" element={<SelfTest />} />
             <Route path="/:slug" element={<ToolPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

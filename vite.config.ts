@@ -67,6 +67,7 @@ export default defineConfig({
       }
     })
   ],
-  optimizeDeps: { exclude: ['@neslinesli93/qpdf-wasm'] },
+  optimizeDeps: { exclude: ['@neslinesli93/qpdf-wasm', '@jsquash/jpeg', '@jsquash/oxipng', '@jsquash/webp', '@ffmpeg/ffmpeg', '@ffmpeg/util'] },
+  worker: { format: 'es' },
   build: { target: 'es2022', chunkSizeWarningLimit: 2000 }
 })

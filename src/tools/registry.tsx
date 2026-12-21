@@ -1,5 +1,5 @@
 import { lazy, useMemo, type ComponentType, type LazyExoticComponent } from 'react'
-import { BookOpen, ClipboardList, Combine, Contact, Contrast, Crop, Eraser, EyeOff, FileText, FileType, GitCompare, Hash, Image, ImagePlus, LayoutGrid, ListOrdered, Lock, LockOpen, Minimize2, NotebookPen, PenLine, Presentation, RefreshCw, RotateCw, ScanLine, ScanText, Scissors, Sheet, Signature, Sparkles, Stamp, Table, Type, Wrench } from 'lucide-react'
+import { BookOpen, ClipboardList, Combine, FileArchive, Contact, Contrast, Crop, Eraser, EyeOff, FileText, FileType, GitCompare, Hash, Image, ImagePlus, LayoutGrid, ListOrdered, Lock, LockOpen, Minimize2, NotebookPen, PenLine, Presentation, RefreshCw, RotateCw, ScanLine, ScanText, Scissors, Sheet, Signature, Sparkles, Stamp, Table, Type, Wrench } from 'lucide-react'
 import meta from './meta.json'
 import { useConfig, type SuiteConfig } from '../lib/siteConfig'
 
@@ -14,7 +14,7 @@ export function toolBySlug(slug: string) {
   return tools.find(t => t.slug === slug)
 }
 
-const iconMap: Record<string, ComponentType<{ size?: number }>> = { BookOpen, ClipboardList, Combine, Contact, Contrast, Crop, Eraser, EyeOff, FileText, FileType, GitCompare, Hash, Image, ImagePlus, LayoutGrid, ListOrdered, Lock, LockOpen, Minimize2, NotebookPen, PenLine, Presentation, RefreshCw, RotateCw, ScanLine, ScanText, Scissors, Sheet, Signature, Sparkles, Stamp, Table, Type, Wrench }
+const iconMap: Record<string, ComponentType<{ size?: number }>> = { BookOpen, ClipboardList, Combine, FileArchive, Contact, Contrast, Crop, Eraser, EyeOff, FileText, FileType, GitCompare, Hash, Image, ImagePlus, LayoutGrid, ListOrdered, Lock, LockOpen, Minimize2, NotebookPen, PenLine, Presentation, RefreshCw, RotateCw, ScanLine, ScanText, Scissors, Sheet, Signature, Sparkles, Stamp, Table, Type, Wrench }
 
 export function ToolIcon({ name, size = 22 }: { name: string; size?: number }) {
   const I = (iconMap[name] ?? FileText) as ComponentType<{ size?: number }>

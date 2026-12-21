@@ -1,6 +1,10 @@
-// Where the app is running. The Windows desktop app is built with VITE_DESKTOP=1 and carries every
-// engine and AI model inside it, so all 34 tools work with no internet connection at all.
+// Where the app is running. The apps (Windows, Mac, Linux, Android) is built with VITE_DESKTOP=1 and carries every
+// engine and AI model inside it, so all 35 tools work with no internet connection at all.
 export const DESKTOP = import.meta.env.VITE_DESKTOP === '1'
+
+/** The apps (Windows, Mac, Linux, Android) carry the high-quality engines: LibreOffice, Ghostscript,
+ *  multi-threaded video and larger AI models. The website keeps the lighter, quick-to-load ones. */
+export const HQ = DESKTOP
 
 /** Point Transformers.js at the right place for models and its engine. */
 export function setupTransformers(env: any) {

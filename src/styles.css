@@ -259,3 +259,10 @@ label.field, div.field { display: grid; gap: 6px; font-size: 14px; font-weight: 
 .announce a { color: #fff; font-weight: 700; text-decoration: underline; }
 .announce .icon-btn { color: #fff; flex: none; }
 .tool-badge { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .02em; vertical-align: 2px; background: color-mix(in srgb, var(--tc, var(--brand)) 16%, transparent); color: var(--tc, var(--brand)); }
+
+/* Compress Files: before/after table */
+.size-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.size-table th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.size-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; word-break: break-word; }
+.size-table td:nth-child(n+2) { white-space: nowrap; }
+.size-table td:last-child { color: var(--ok); }

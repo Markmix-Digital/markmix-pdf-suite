@@ -1,10 +1,6 @@
-// Markmix PDF Suite for Windows. The whole suite (every tool, OCR language and AI model) is
-// built into this program, so it works with no internet connection.
+// Desktop entry point (Windows, macOS, Linux). Android starts from lib.rs.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
-        .run(tauri::generate_context!())
-        .expect("error while running Markmix PDF Suite");
+    markmix_pdf_suite_lib::run()
 }

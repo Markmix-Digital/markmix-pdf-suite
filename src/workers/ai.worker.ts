@@ -5,9 +5,16 @@ import * as tf from '@tensorflow/tfjs'
 import Upscaler from 'upscaler'
 import x2 from '@upscalerjs/esrgan-slim/2x'
 import x4 from '@upscalerjs/esrgan-slim/4x'
+import m2 from '@upscalerjs/esrgan-medium/2x'
+import m4 from '@upscalerjs/esrgan-medium/4x'
 
 const post = (m: any, t: Transferable[] = []) => (self as unknown as Worker).postMessage(m, t)
-const def = (d: any, scale: number) => { const m = { ...d, path: `/engines/esrgan-slim/x${scale}/model.json` }; delete m.name; delete m.version; return m }
+// The apps carry ESRGAN-medium (sharper, more natural detail); the website uses the light ESRGAN-slim.
+const HQ = import.meta.env.VITE_DESKTOP === '1'
+const def = (d: any, scale: number) => {
+  const m = { ...(HQ ? (scale === 2 ? m2 : m4) : d), path: `/engines/${HQ ? 'esrgan-medium' : 'esrgan-slim'}/x${scale}/model.json` }
+  delete m.name; delete m.version; return m
+}
 
 let setup: Promise<{ backend: string; software: boolean }> | null = null
 function init() {

@@ -13,6 +13,7 @@ type Props = {
 }
 
 export function matchesAccept(f: File, accept: string) {
+  if (!accept || accept === '*' || accept === '*/*') return true
   const name = f.name.toLowerCase()
   return accept.split(',').map(s => s.trim().toLowerCase()).some(a =>
     a.startsWith('.') ? name.endsWith(a) : a.endsWith('/*') ? f.type.startsWith(a.slice(0, -1)) : f.type === a
@@ -65,7 +66,7 @@ export function FileDrop({ accept, multiple, camera, label, hint, onFiles }: Pro
         )}
       </div>
       {warn && <p className="note warn" style={{ marginTop: 12 }}>{warn}</p>}
-      <input ref={input} type="file" hidden accept={accept} multiple={multiple} onChange={e => { take(e.target.files); e.target.value = '' }} />
+      <input ref={input} type="file" hidden accept={accept === "*" ? undefined : accept} multiple={multiple} onChange={e => { take(e.target.files); e.target.value = '' }} />
       {camera && <input ref={cam} type="file" hidden accept="image/*" capture="environment" onChange={e => { take(e.target.files); e.target.value = '' }} />}
     </div>
   )

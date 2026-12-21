@@ -1,6 +1,6 @@
 # Markmix PDF Suite
 
-**34 free PDF, image and document tools that run entirely in your browser.**
+**35 free PDF, image and document tools that run entirely in your browser.**
 No sign-up, no limits, no ads — and your files never leave your device.
 
 Made by [Markmix Digital](https://markmix-digital.vercel.app) · Live at **[markmixpdf.vercel.app](https://markmixpdf.vercel.app)**
@@ -90,10 +90,10 @@ api/feedback.ts        # the only server code: sends feedback emails via Resend
 
 That's it — the home page, search, routing, sitemap and SEO page are generated from the list.
 
-## Windows app
+## Apps (Windows, macOS, Linux, Android)
 
-The Windows app is this same suite in a small native window ([Tauri](https://tauri.app)), with every
-engine, OCR language and AI model built in, so all 34 tools work with no internet connection.
+The apps (Windows, macOS, Linux and Android) are this same suite in a small native window ([Tauri](https://tauri.app)), with every
+engine, OCR language and AI model built in, so all 35 tools work with no internet connection.
 Download it from [Releases](https://github.com/Markmix-Digital/markmix-pdf-suite/releases/latest):
 an installer (`-Setup.exe`), a portable `.zip`, and an `.msi` for offices and schools.
 

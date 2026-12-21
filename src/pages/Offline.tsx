@@ -53,7 +53,7 @@ export default function Offline() {
     return (
       <div className="container prose">
         <h1><WifiOff size={26} style={{ verticalAlign: -4 }} /> Works offline</h1>
-        <p>This is the desktop app: every tool, every OCR language and every AI model is already inside it. Nothing needs to be downloaded, and your files never leave this computer.</p>
+        <p>This is the app: every tool, engine (LibreOffice, Ghostscript, video), OCR language and AI model is already inside it. Nothing needs to be downloaded, and your files never leave this computer.</p>
       </div>
     )
   }
@@ -64,9 +64,10 @@ export default function Offline() {
       <p>Two ways to keep working with no data connection.</p>
 
       <div className="panel stack">
-        <h2 style={{ marginTop: 0 }}><Monitor size={20} style={{ verticalAlign: -3 }} /> Windows app</h2>
-        <p style={{ margin: 0 }}>All 34 tools in one app, including the AI tools (Background Remover, Handwriting to Text, Image Enhancer) and every OCR language. Works fully offline from the first launch. Choose the installer, or the portable version that runs from a folder or USB stick without installing.</p>
-        <div className="row"><a className="btn btn-primary" href={RELEASES} target="_blank" rel="noopener"><Download size={18} /> Download for Windows</a></div>
+        <h2 style={{ marginTop: 0 }}><Monitor size={20} style={{ verticalAlign: -3 }} /> Apps for Windows, Mac, Linux and Android</h2>
+        <p style={{ margin: 0 }}>All 35 tools in one app, fully offline from the first launch, with the high-quality engines built in: LibreOffice for perfect Word, Excel and PowerPoint to PDF, Ghostscript for stronger PDF compression, a faster video engine, the most accurate English OCR and larger AI models. Windows also has a portable version that runs from a USB stick.</p>
+        <div className="row"><a className="btn btn-primary" href={RELEASES} target="_blank" rel="noopener"><Download size={18} /> Download the app</a></div>
+        <p className="status" style={{ margin: 0 }}>On the download page, pick the file for your device: <strong>Windows-Setup.exe</strong>, <strong>macOS-Apple-chip.dmg</strong> or <strong>macOS-Intel.dmg</strong>, <strong>Linux .AppImage</strong>, or <strong>Android.apk</strong>.</p>
       </div>
 
       <div className="panel stack">

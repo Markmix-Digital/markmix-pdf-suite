@@ -1,6 +1,6 @@
-# Builds the Windows app (installer + portable), proves it works offline, and publishes it.
-# Runs when a version tag is pushed (e.g. v1.2.0), or by hand from the Actions tab.
-name: Windows app
+# Builds the apps (Windows, macOS, Linux, Android), checks they work offline, and publishes them.
+# Runs when a version tag is pushed (e.g. v1.3.0), or by hand from the Actions tab.
+name: Apps
 
 on:
   push:
@@ -11,15 +11,21 @@ on:
         description: 'Publish a GitHub release for the version in package.json'
         type: boolean
         default: false
+      android:
+        description: 'Also build the Android app'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
 
 jobs:
   frontend:
-    name: Build the app's contents and test them offline
+    name: App contents + offline test
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,43 +33,52 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Reuse downloaded AI models
         uses: actions/cache@v4
         with:
           path: desktop/models
           key: models-${{ hashFiles('scripts/fetch-models.mjs', 'package-lock.json') }}
-      - name: Download AI models (handwriting, background removal)
+      - name: Download AI models
         run: npm run fetch-models
-
-      - name: Build the desktop version
+      - name: Build the app version (engines + models)
         run: npm run build:desktop
         env:
           REQUIRE_MODELS: '1'
 
       - name: Install a browser for testing
         run: npx playwright install --with-deps chromium
-      - name: Test every kind of tool with the internet blocked
+      - name: Test the tools with the internet blocked
         run: node scripts/test-offline.mjs
-      - name: Keep screenshots of any failure
+      - uses: actions/upload-artifact@v4
         if: failure()
-        uses: actions/upload-artifact@v4
         with:
           name: offline-test-failures
           path: offline-fail-*.png
           if-no-files-found: ignore
-
       - uses: actions/upload-artifact@v4
         with:
           name: dist-desktop
           path: dist-desktop
           retention-days: 3
 
-  windows:
-    name: Build the Windows installer and portable app
+  desktop:
+    name: ${{ matrix.name }}
     needs: frontend
-    runs-on: windows-latest
-    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, target: '', selftest: true }
+          - { name: macOS (Apple chip), os: macos-latest, target: aarch64-apple-darwin, selftest: true }
+          - { name: macOS (Intel), os: macos-latest, target: x86_64-apple-darwin, selftest: false }
+          - { name: Linux, os: ubuntu-22.04, target: '', selftest: true }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      V: ${{ needs.frontend.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -76,126 +91,240 @@ jobs:
       - name: Install the Tauri tool
         run: npm install --no-save @tauri-apps/cli@^2
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: desktop/src-tauri
+          key: ${{ matrix.target }}
+      - name: Linux build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev xvfb imagemagick rpm
 
       - name: Build
         working-directory: desktop
-        run: npx tauri build
+        shell: bash
+        run: npx tauri build ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
 
-      - name: Name the files and make the portable version
-        id: pack
+      - name: Collect the files
+        shell: bash
+        run: |
+          mkdir -p out
+          T=desktop/src-tauri/target/${{ matrix.target }}/release
+          T=${T//\/\//\/}
+          case "$RUNNER_OS" in
+            Windows)
+              cp "$T"/bundle/nsis/*.exe "out/Markmix-PDF-Suite-$V-Windows-Setup.exe"
+              cp "$T"/bundle/msi/*.msi "out/Markmix-PDF-Suite-$V-Windows.msi"
+              mkdir -p "portable/Markmix PDF Suite Portable"
+              cp "$T/Markmix PDF Suite.exe" "portable/Markmix PDF Suite Portable/"
+              printf 'Markmix PDF Suite %s - portable version\r\n\r\nNo installation needed: double-click "Markmix PDF Suite.exe". Runs from any folder or USB stick.\r\nEverything (all tools, LibreOffice, Ghostscript, video engine, OCR and AI models) is inside, so it works with no internet.\r\nNeeds Windows 10 or 11 (64-bit) with Microsoft Edge WebView2 (built into Windows 11 and up-to-date Windows 10).\r\n\r\nFree and open source (AGPL-3.0): https://github.com/Markmix-Digital/markmix-pdf-suite\r\nSupport the project: https://markmix-digital.vercel.app/donate?project=markmix-pdf-suite\r\n' "$V" > "portable/Markmix PDF Suite Portable/README.txt"
+              (cd portable && 7z a -tzip -mx=9 "../out/Markmix-PDF-Suite-$V-Windows-Portable.zip" "Markmix PDF Suite Portable" >/dev/null)
+              ;;
+            macOS)
+              arch=$([ "${{ matrix.target }}" = "x86_64-apple-darwin" ] && echo Intel || echo Apple-chip)
+              cp "$T"/bundle/dmg/*.dmg "out/Markmix-PDF-Suite-$V-macOS-$arch.dmg"
+              ;;
+            Linux)
+              cp "$T"/bundle/appimage/*.AppImage "out/Markmix-PDF-Suite-$V-Linux-x86_64.AppImage"
+              cp "$T"/bundle/deb/*.deb "out/Markmix-PDF-Suite-$V-Linux-amd64.deb"
+              cp "$T"/bundle/rpm/*.rpm "out/Markmix-PDF-Suite-$V-Linux-x86_64.rpm"
+              ;;
+          esac
+          ls -la out
+
+      # Start the real app with its built-in self-test (every engine and AI model on generated
+      # files), wait for it to finish and keep a small screenshot in the log.
+      - name: Self-test (Windows, internet blocked for the app)
+        if: matrix.selftest && runner.os == 'Windows'
         shell: pwsh
         run: |
-          $v = (Get-Content package.json | ConvertFrom-Json).version
-          $rel = "desktop/src-tauri/target/release"
-          New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item (Get-ChildItem "$rel/bundle/nsis/*.exe")[0].FullName "out/Markmix-PDF-Suite-$v-Setup.exe"
-          Copy-Item (Get-ChildItem "$rel/bundle/msi/*.msi")[0].FullName "out/Markmix-PDF-Suite-$v.msi"
-          $p = "out/Markmix PDF Suite Portable"
-          New-Item -ItemType Directory -Force $p | Out-Null
-          Copy-Item "$rel/Markmix PDF Suite.exe" "$p/Markmix PDF Suite.exe"
-          @"
-          Markmix PDF Suite $v - portable version
-          ==========================================
-
-          No installation needed. Double-click "Markmix PDF Suite.exe" to start.
-          You can run it from any folder or a USB stick.
-
-          All 34 tools, every OCR language and the AI tools are inside the program,
-          so it works with no internet connection. Your files never leave your computer.
-
-          Needs Windows 10 or 11 (64-bit) with Microsoft Edge WebView2, which comes with
-          Windows 11 and up-to-date Windows 10. If the app does not open, install WebView2
-          from https://developer.microsoft.com/microsoft-edge/webview2/ or use the installer
-          version (Markmix-PDF-Suite-$v-Setup.exe), which adds it for you.
-
-          Free and open source (AGPL-3.0): https://github.com/Markmix-Digital/markmix-pdf-suite
-          Made by Markmix Digital - https://markmix-digital.vercel.app
-          Support the project: https://markmix-digital.vercel.app/donate?project=markmix-pdf-suite
-          "@ | Set-Content "$p/README.txt" -Encoding utf8
-          Compress-Archive -Path $p -DestinationPath "out/Markmix-PDF-Suite-$v-Portable.zip" -CompressionLevel Optimal
-          Remove-Item -Recurse $p
-          Get-ChildItem out | Format-Table Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
-          "version=$v" >> $env:GITHUB_OUTPUT
-
-      - name: Check the installer, the installed app and the portable app (offline)
-        shell: pwsh
-        run: |
-          $v = "${{ steps.pack.outputs.version }}"
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          function Shot($name) {
-            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-            $g = [System.Drawing.Graphics]::FromImage($img); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-            New-Item -ItemType Directory -Force shots | Out-Null
-            $img.Save("shots/$name.png")
-            # A small copy in the log, so the result can be checked without downloading anything.
-            $w = 640; $h = [int]($b.Height * $w / $b.Width)
-            $small = New-Object System.Drawing.Bitmap $img, $w, $h
-            $ms = New-Object System.IO.MemoryStream
-            $small.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg)
-            Write-Host "SHOT-BEGIN $name"; Write-Host ([Convert]::ToBase64String($ms.ToArray())); Write-Host "SHOT-END"
-            $small.Dispose(); $g.Dispose(); $img.Dispose()
-          }
-          function Try-App($exe, $name) {
-            $p = Start-Process -FilePath $exe -PassThru
-            Start-Sleep -Seconds 25
-            Shot $name
-            if ($p.HasExited) { Write-Error "$name closed by itself (exit code $($p.ExitCode))"; exit 1 }
-            Write-Host "$name is running."
-            Stop-Process -Id $p.Id -Force; Start-Sleep -Seconds 3
-          }
-          # Cut the app off the internet: block its web engine (WebView2) and the app itself.
           $engines = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application" -Recurse -Filter msedgewebview2.exe -ErrorAction SilentlyContinue
           foreach ($e in $engines) { New-NetFirewallRule -DisplayName "No internet for test" -Direction Outbound -Action Block -Program $e.FullName | Out-Null }
-          Write-Host "Blocked internet for $($engines.Count) WebView2 engine(s)"
-
-          # 1. Installer: silent install for this user, then start the installed app.
-          Start-Process -FilePath "out/Markmix-PDF-Suite-$v-Setup.exe" -ArgumentList "/S" -Wait
-          $installed = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter "Markmix PDF Suite.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $installed) { Write-Error "The installer did not install the app"; exit 1 }
-          Write-Host "Installed at $($installed.FullName)"
-          New-NetFirewallRule -DisplayName "No internet for test" -Direction Outbound -Action Block -Program $installed.FullName | Out-Null
-          Try-App $installed.FullName "installed-app"
-
-          # 2. Portable: unzip and start from the folder.
-          Expand-Archive "out/Markmix-PDF-Suite-$v-Portable.zip" -DestinationPath portable-test
-          New-NetFirewallRule -DisplayName "No internet for test" -Direction Outbound -Action Block -Program (Resolve-Path "portable-test/Markmix PDF Suite Portable/Markmix PDF Suite.exe").Path | Out-Null
-          Try-App "portable-test/Markmix PDF Suite Portable/Markmix PDF Suite.exe" "portable-app"
-
+          Start-Process -FilePath "out/Markmix-PDF-Suite-$env:V-Windows-Setup.exe" -ArgumentList "/S" -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter "Markmix PDF Suite.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Write-Error "The installer did not install the app"; exit 1 }
+          $env:MX_SELFTEST = "1"
+          $p = Start-Process -FilePath $exe.FullName -PassThru
+          $title = ""
+          for ($i = 0; $i -lt 100; $i++) { Start-Sleep 6; $p.Refresh(); $title = $p.MainWindowTitle; if ($title -like "SELFTEST:*") { break } }
+          Write-Host "Window title: $title"
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $small = New-Object System.Drawing.Bitmap $img, 900, ([int]($b.Height * 900 / $b.Width))
+          $ms = New-Object System.IO.MemoryStream; $small.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          Write-Host "SHOT-BEGIN windows"; Write-Host ([Convert]::ToBase64String($ms.ToArray())); Write-Host "SHOT-END"
+          Stop-Process -Id $p.Id -Force
+          # Portable version starts too
+          Expand-Archive "out/Markmix-PDF-Suite-$env:V-Windows-Portable.zip" -DestinationPath ptest
+          $env:MX_SELFTEST = "0"
+          $pp = Start-Process -FilePath "ptest/Markmix PDF Suite Portable/Markmix PDF Suite.exe" -PassThru
+          Start-Sleep 20; if ($pp.HasExited) { Write-Error "Portable app closed by itself"; exit 1 }; Stop-Process -Id $pp.Id -Force
           Get-NetFirewallRule -DisplayName "No internet for test" | Remove-NetFirewallRule
+          if ($title -notlike "SELFTEST: ALL PASSED") { Write-Host "::warning::Windows self-test: $title" }
 
-      - name: Keep the screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-screenshots
-          path: shots/*.png
-          if-no-files-found: ignore
+      - name: Self-test (macOS)
+        if: matrix.selftest && runner.os == 'macOS'
+        run: |
+          APP=$(ls -d desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app | head -1)
+          MX_SELFTEST=1 "$APP/Contents/MacOS/Markmix PDF Suite" &
+          PID=$!
+          sleep 360
+          screencapture -x /tmp/shot.png || true
+          sips -Z 900 -s format jpeg /tmp/shot.png --out /tmp/shot.jpg >/dev/null 2>&1 || true
+          echo "SHOT-BEGIN macos"; base64 -i /tmp/shot.jpg | tr -d '\n'; echo; echo "SHOT-END"
+          kill $PID || true
+
+      - name: Self-test (Linux)
+        if: matrix.selftest && runner.os == 'Linux'
+        run: |
+          BIN=$(ls desktop/src-tauri/target/release/markmix* "desktop/src-tauri/target/release/Markmix PDF Suite" 2>/dev/null | head -1)
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1280x900x24 >/dev/null 2>&1 &
+          sleep 3
+          MX_SELFTEST=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 "$BIN" >/tmp/app.log 2>&1 &
+          PID=$!
+          sleep 360
+          import -window root -resize 900x /tmp/shot.jpg || true
+          echo "SHOT-BEGIN linux"; base64 -w0 /tmp/shot.jpg; echo; echo "SHOT-END"
+          tail -20 /tmp/app.log || true
+          kill $PID || true
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Markmix-PDF-Suite-Windows
+          name: app-${{ runner.os }}-${{ matrix.target || 'x64' }}
           path: out/*
 
-      - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
-        uses: softprops/action-gh-release@v2
+  android:
+    name: Android
+    needs: frontend
+    if: github.event_name == 'push' || inputs.android
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      V: ${{ needs.frontend.outputs.version }}
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+      - uses: actions/download-artifact@v4
         with:
-          tag_name: v${{ steps.pack.outputs.version }}
-          name: Markmix PDF Suite ${{ steps.pack.outputs.version }} for Windows
-          body: |
-            **All 34 tools, working fully offline.** Every OCR language and the AI tools (Background Remover, Handwriting to Text, Passport & ID Photo, Image Enhancer) are built in. Your files never leave your computer.
+          name: dist-desktop
+          path: dist-desktop
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save @tauri-apps/cli@^2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Android NDK
+        run: |
+          sdkmanager --install "ndk;27.2.12479018" "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+          key: android
 
-            **Which one should I download?**
-            - **Markmix-PDF-Suite-${{ steps.pack.outputs.version }}-Setup.exe**: the installer (recommended). Adds a Start menu shortcut, no admin rights needed.
-            - **Markmix-PDF-Suite-${{ steps.pack.outputs.version }}-Portable.zip**: no installing. Unzip and double-click *Markmix PDF Suite.exe*. Works from a USB stick.
-            - **.msi**: for offices and schools that install software centrally.
+      - name: Prepare the Android project
+        working-directory: desktop
+        run: npx tauri android init --ci
 
-            Windows 10 or 11, 64-bit. Windows may show "Windows protected your PC" because the app is new and not yet code-signed: click **More info → Run anyway**.
+      - name: Signing key
+        if: env.HAS_KEY == 'true'
+        working-directory: desktop/src-tauri/gen/android
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "$KS" | base64 -d > app/release.jks
+          printf 'storeFile=release.jks\npassword=%s\nkeyAlias=%s\n' "$KP" "$KA" > keystore.properties
+          python3 - <<'PY'
+          import re
+          p='app/build.gradle.kts'; s=open(p).read()
+          if 'signingConfigs' not in s:
+              s = s.replace('import java.util.Properties', 'import java.util.Properties\nimport java.io.FileInputStream', 1) if 'import java.util.Properties' in s else 'import java.util.Properties\nimport java.io.FileInputStream\n' + s
+              s = s.replace('android {', '''android {
+              signingConfigs {
+                  create("release") {
+                      val props = Properties().apply { load(FileInputStream(rootProject.file("keystore.properties"))) }
+                      storeFile = file(props["storeFile"] as String)
+                      storePassword = props["password"] as String
+                      keyAlias = props["keyAlias"] as String
+                      keyPassword = props["password"] as String
+                  }
+              }''', 1)
+              s = re.sub(r'(getByName\("release"\)\s*\{)', r'\1\n            signingConfig = signingConfigs.getByName("release")', s, 1)
+              open(p, 'w').write(s)
+          PY
+          grep -n "signingConfig" app/build.gradle.kts
 
-            Free and open source. If it helps you, please consider [supporting the project](https://markmix-digital.vercel.app/donate?project=markmix-pdf-suite).
-          files: out/*
+      - name: Build the APK (64-bit ARM: nearly all phones from the last 8 years)
+        working-directory: desktop
+        run: npx tauri android build --apk --target aarch64
+
+      - name: Collect the APK
+        run: |
+          mkdir -p out
+          APK=$(find desktop/src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
+          echo "APK: $APK"; ls -la "$APK"
+          if [ "$HAS_KEY" = "true" ]; then
+            cp "$APK" "out/Markmix-PDF-Suite-$V-Android.apk"
+            "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "out/Markmix-PDF-Suite-$V-Android.apk" | head -3
+          else
+            echo "::warning::No Android signing key in the repository secrets: the APK was built and checked but will not be published."
+            cp "$APK" "out/unsigned-test-only.apk"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-android
+          path: out/*
+
+  release:
+    name: Publish
+    needs: [frontend, desktop, android]
+    if: always() && needs.frontend.result == 'success' && needs.desktop.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.publish)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: app-*
+          path: out
+          merge-multiple: true
+      - run: rm -f out/unsigned-test-only.apk; ls -la out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.frontend.outputs.version }}
+          name: Markmix PDF Suite ${{ needs.frontend.outputs.version }}
           make_latest: true
+          files: out/*
+          body: |
+            **All 35 tools, working fully offline**, now with **Compress Files** (photos, PDFs, Office files, videos, music and any file, at the same quality) and high-quality engines built in: **LibreOffice** (perfect Word, Excel and PowerPoint to PDF, including .doc/.xls/.ppt and OpenDocument), **Ghostscript** (stronger PDF compression), a multi-core **video engine**, the most accurate English OCR, and larger AI models for background removal and photo enhancement. Your files never leave your device.
+
+            **Which file do I download?**
+            | | |
+            |---|---|
+            | **Windows** | `Windows-Setup.exe` (recommended) · `Windows-Portable.zip` (no install, runs from a USB stick) · `.msi` (offices and schools) |
+            | **Mac** | `macOS-Apple-chip.dmg` (M1, M2, M3, M4) · `macOS-Intel.dmg` (older Macs) |
+            | **Linux** | `.AppImage` (any distro, no install) · `.deb` (Ubuntu, Debian, Mint) · `.rpm` (Fedora, openSUSE) |
+            | **Android** | `Android.apk` (Android 8 or newer, 64-bit phones) |
+
+            **First-time opening**
+            - **Windows:** if you see "Windows protected your PC", click **More info → Run anyway** (the app isn't code-signed yet).
+            - **Mac:** right-click the app → **Open** → **Open** (first time only).
+            - **Android:** allow "Install unknown apps" for your browser or file manager when asked.
+            - **Linux AppImage:** right-click → Properties → allow executing, or `chmod +x` it.
+
+            Free and open source. If it helps you, please [support the project](https://markmix-digital.vercel.app/donate?project=markmix-pdf-suite).

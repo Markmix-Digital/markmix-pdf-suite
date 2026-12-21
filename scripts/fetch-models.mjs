@@ -1,8 +1,8 @@
 // Downloads every AI model the tools use into desktop/models, so the Windows app can carry them
 // and work with no internet connection. Run on the build machine (GitHub Actions): `npm run fetch-models`.
 //   • Handwriting to Text: Xenova/trocr-small-handwritten (MIT), q8
-//   • Background Remover "people" / Passport photo: Xenova/modnet (Apache-2.0), q8
-//   • Background Remover "objects": IMG.LY ISNet (AGPL-3.0), quint8, plus the engine it uses
+//   • Background Remover "people" / Passport photo: Xenova/modnet (Apache-2.0), full precision
+//   • Background Remover "objects": IMG.LY ISNet (AGPL-3.0), fp16, plus the engine it uses
 import { mkdirSync, writeFileSync, existsSync, statSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -41,7 +41,8 @@ async function hfModel(id, onnx) {
 }
 
 await hfModel('Xenova/trocr-small-handwritten', ['onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'])
-await hfModel('Xenova/modnet', ['onnx/model_quantized.onnx'])
+// Full-precision MODNet for the apps (cleaner hair and edges than the web's 8-bit version).
+await hfModel('Xenova/modnet', ['onnx/model.onnx'])
 
 // IMG.LY background removal: the files are split into chunks listed in resources.json.
 const imglyVersion = JSON.parse(readFileSync(join(root, 'node_modules/@imgly/background-removal/package.json'), 'utf8')).version
@@ -50,7 +51,7 @@ console.log(`IMG.LY background removal ${imglyVersion}`)
 const resources = JSON.parse(new TextDecoder().decode(await get(`${IMGLY}resources.json`)))
 const keep = {}
 for (const [key, entry] of Object.entries(resources)) {
-  if (/^\/models\/isnet(_fp16)?$/.test(key)) continue // big full-precision models: the app uses isnet_quint8
+  if (/^\/models\/isnet(_quint8)?$/.test(key)) continue // the apps use isnet_fp16 (best quality for its size)
   keep[key] = entry
   for (const chunk of entry.chunks) await save(`${IMGLY}${chunk.name}`, join(out, 'imgly', chunk.name))
 }
