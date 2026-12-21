@@ -1,0 +1,156 @@
+# Builds the Windows app (installer + portable), proves it works offline, and publishes it.
+# Runs when a version tag is pushed (e.g. v1.2.0), or by hand from the Actions tab.
+name: Windows app
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a GitHub release for the version in package.json'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  frontend:
+    name: Build the app's contents and test them offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Reuse downloaded AI models
+        uses: actions/cache@v4
+        with:
+          path: desktop/models
+          key: models-${{ hashFiles('scripts/fetch-models.mjs', 'package-lock.json') }}
+      - name: Download AI models (handwriting, background removal)
+        run: npm run fetch-models
+
+      - name: Build the desktop version
+        run: npm run build:desktop
+        env:
+          REQUIRE_MODELS: '1'
+
+      - name: Install a browser for testing
+        run: npx playwright install --with-deps chromium
+      - name: Test every kind of tool with the internet blocked
+        run: node scripts/test-offline.mjs
+      - name: Keep screenshots of any failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-test-failures
+          path: offline-fail-*.png
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-desktop
+          path: dist-desktop
+          retention-days: 3
+
+  windows:
+    name: Build the Windows installer and portable app
+    needs: frontend
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-desktop
+          path: dist-desktop
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the Tauri tool
+        run: npm install --no-save @tauri-apps/cli@^2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Build
+        working-directory: desktop
+        run: npx tauri build
+
+      - name: Name the files and make the portable version
+        id: pack
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          $rel = "desktop/src-tauri/target/release"
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item (Get-ChildItem "$rel/bundle/nsis/*.exe")[0].FullName "out/Markmix-PDF-Suite-$v-Setup.exe"
+          Copy-Item (Get-ChildItem "$rel/bundle/msi/*.msi")[0].FullName "out/Markmix-PDF-Suite-$v.msi"
+          $p = "out/Markmix PDF Suite Portable"
+          New-Item -ItemType Directory -Force $p | Out-Null
+          Copy-Item "$rel/Markmix PDF Suite.exe" "$p/Markmix PDF Suite.exe"
+          @"
+          Markmix PDF Suite $v - portable version
+          ==========================================
+
+          No installation needed. Double-click "Markmix PDF Suite.exe" to start.
+          You can run it from any folder or a USB stick.
+
+          All 34 tools, every OCR language and the AI tools are inside the program,
+          so it works with no internet connection. Your files never leave your computer.
+
+          Needs Windows 10 or 11 (64-bit) with Microsoft Edge WebView2, which comes with
+          Windows 11 and up-to-date Windows 10. If the app does not open, install WebView2
+          from https://developer.microsoft.com/microsoft-edge/webview2/ or use the installer
+          version (Markmix-PDF-Suite-$v-Setup.exe), which adds it for you.
+
+          Free and open source (AGPL-3.0): https://github.com/Markmix-Digital/markmix-pdf-suite
+          Made by Markmix Digital - https://markmix-digital.vercel.app
+          Support the project: https://markmix-digital.vercel.app/donate?project=markmix-pdf-suite
+          "@ | Set-Content "$p/README.txt" -Encoding utf8
+          Compress-Archive -Path $p -DestinationPath "out/Markmix-PDF-Suite-$v-Portable.zip" -CompressionLevel Optimal
+          Remove-Item -Recurse $p
+          Get-ChildItem out | Format-Table Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Check the app starts and keeps running
+        shell: pwsh
+        run: |
+          $exe = "desktop/src-tauri/target/release/Markmix PDF Suite.exe"
+          $proc = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 20
+          if ($proc.HasExited) { Write-Error "The app closed by itself (exit code $($proc.ExitCode))"; exit 1 }
+          Write-Host "The app is running."
+          Stop-Process -Id $proc.Id -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Markmix-PDF-Suite-Windows
+          path: out/*
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.pack.outputs.version }}
+          name: Markmix PDF Suite ${{ steps.pack.outputs.version }} for Windows
+          body: |
+            **All 34 tools, working fully offline.** Every OCR language and the AI tools (Background Remover, Handwriting to Text, Passport & ID Photo, Image Enhancer) are built in. Your files never leave your computer.
+
+            **Which one should I download?**
+            - **Markmix-PDF-Suite-${{ steps.pack.outputs.version }}-Setup.exe**: the installer (recommended). Adds a Start menu shortcut, no admin rights needed.
+            - **Markmix-PDF-Suite-${{ steps.pack.outputs.version }}-Portable.zip**: no installing. Unzip and double-click *Markmix PDF Suite.exe*. Works from a USB stick.
+            - **.msi**: for offices and schools that install software centrally.
+
+            Windows 10 or 11, 64-bit. Windows may show "Windows protected your PC" because the app is new and not yet code-signed: click **More info → Run anyway**.
+
+            Free and open source. If it helps you, please consider [supporting the project](https://markmix-digital.vercel.app/donate?project=markmix-pdf-suite).
+          files: out/*
+          make_latest: true

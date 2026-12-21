@@ -5,6 +5,7 @@ import { BeforeAfter } from '../../components/BeforeAfter'
 import { useJob } from '../../components/useJob'
 import { baseName, canvasToBlob, type OutFile } from '../../lib/files'
 import { IMAGE_ACCEPT, decodeImage, bitmapToCanvas } from '../../lib/image'
+import { DESKTOP } from '../../lib/platform'
 import { BG_SIZES, flattenOn, preloadPeopleModel, removeBackground, type BgMode } from '../../lib/bgremove'
 
 const BGS = [['transparent', 'Transparent'], ['#FFFFFF', 'White'], ['#000000', 'Black'], ['#2F6FD6', 'Blue'], ['#E7EEF7', 'Light blue'], ['#D32F2F', 'Red']] as const
@@ -58,7 +59,7 @@ export default function BackgroundRemover() {
         <button className={mode === 'objects' ? 'on' : ''} onClick={() => setMode('objects')}>Products & objects</button>
       </div>
       <FileDrop accept={IMAGE_ACCEPT} camera onFiles={f => start(f[0])} />
-      <div className="note">{mode === 'people' ? `Best for portraits, selfies and passport photos. The AI (about ${BG_SIZES.people}) downloads once, then works offline.` : `Best for products, animals and other things. The AI (about ${BG_SIZES.objects}) downloads once, then works offline.`} Your photo never leaves your device.</div>
+      <div className="note">{mode === 'people' ? 'Best for portraits, selfies and passport photos.' : 'Best for products, animals and other things.'} {DESKTOP ? 'The AI is built into this app and works offline.' : `The AI (about ${BG_SIZES[mode]}) downloads once, then works offline.`} Your photo never leaves your device.</div>
     </div>
   )
   return (
@@ -69,7 +70,7 @@ export default function BackgroundRemover() {
         <div className="row">
           <span className="status">Not quite right?</span>
           <button className="btn btn-sm btn-outline" onClick={() => { const m: BgMode = mode === 'people' ? 'objects' : 'people'; setMode(m); cutOut(src, m) }}>
-            Try the {mode === 'people' ? 'products & objects' : 'people'} AI{mode === 'people' ? ` (${BG_SIZES.objects})` : ''}
+            Try the {mode === 'people' ? 'products & objects' : 'people'} AI{mode === 'people' && !DESKTOP ? ` (${BG_SIZES.objects})` : ''}
           </button>
         </div>
       )}

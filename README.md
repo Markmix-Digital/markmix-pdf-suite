@@ -90,13 +90,36 @@ api/feedback.ts        # the only server code: sends feedback emails via Resend
 
 That's it — the home page, search, routing, sitemap and SEO page are generated from the list.
 
+## Windows app
+
+The Windows app is this same suite in a small native window ([Tauri](https://tauri.app)), with every
+engine, OCR language and AI model built in, so all 34 tools work with no internet connection.
+Download it from [Releases](https://github.com/Markmix-Digital/markmix-pdf-suite/releases/latest):
+an installer (`-Setup.exe`), a portable `.zip`, and an `.msi` for offices and schools.
+
+It is built and tested by `.github/workflows/desktop.yml`:
+
+1. `npm run fetch-models` downloads the AI models into `desktop/models`.
+2. `npm run build:desktop` builds the suite with `VITE_DESKTOP=1` into `dist-desktop`.
+3. `node scripts/test-offline.mjs` runs the tools, AI included, with every outside request blocked.
+4. Tauri packs `dist-desktop` into the app (`desktop/src-tauri`), and the release is published.
+
+To release a new version: bump the version in `package.json`, `desktop/src-tauri/tauri.conf.json` and
+`desktop/src-tauri/Cargo.toml`, then push a tag such as `v1.3.0`.
+
+## Landing page settings
+
+The landing page (headline, announcement bar, tool names, order, visibility, badges, featured row and
+the Donate button) is controlled from the Markmix Digital dashboard → **PDF Suite**. The suite reads
+`https://markmix-digital.vercel.app/api/pdf-suite`, keeps the last copy on the device, and falls back to
+the built-in settings in `src/lib/siteConfig.ts` when offline.
+
 ## Roadmap
 
 - QR Code Generator · Flatten PDF · Remove Hidden Data · Image Watermark · Read Aloud · Photo Collage · Extract Text
 - Workflows (save a chain of tools and run it in one go)
 - High-quality Office conversion with LibreOffice compiled to WebAssembly (optional download)
 - Face restoration in Image Enhancer
-- Windows app (Tauri), built automatically by GitHub Actions
 - More languages (French first)
 
 ## Contributing

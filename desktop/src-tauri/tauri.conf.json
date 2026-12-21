@@ -1,0 +1,51 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Markmix PDF Suite",
+  "mainBinaryName": "Markmix PDF Suite",
+  "version": "1.2.0",
+  "identifier": "digital.markmix.pdfsuite",
+  "build": {
+    "frontendDist": "../../dist-desktop"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Markmix PDF Suite",
+        "width": 1200,
+        "height": 820,
+        "minWidth": 380,
+        "minHeight": 560,
+        "center": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null,
+      "headers": {
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Embedder-Policy": "require-corp"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "publisher": "Markmix Digital",
+    "copyright": "© Markmix Digital. Free and open source under the AGPL-3.0 licence.",
+    "category": "Productivity",
+    "shortDescription": "Free PDF, image and document tools that work offline",
+    "longDescription": "34 free tools to merge, compress, convert, edit, sign and scan PDFs, enhance images, remove backgrounds, make passport photos and write documents. Everything runs on your computer, with no internet connection needed.",
+    "homepage": "https://markmixpdf.vercel.app",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico", "icons/icon.png"],
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

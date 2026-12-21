@@ -4,3 +4,8 @@ public/engines
 .vercel
 .env*
 *.log
+dist-desktop
+desktop/models
+desktop/src-tauri/target
+desktop/src-tauri/gen
+offline-fail-*.png

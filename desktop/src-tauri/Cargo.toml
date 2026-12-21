@@ -1,0 +1,23 @@
+[package]
+name = "markmix-pdf-suite"
+version = "1.2.0"
+description = "Markmix PDF Suite: 34 free PDF, image and document tools that work offline"
+authors = ["Markmix Digital"]
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/Markmix-Digital/markmix-pdf-suite"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

@@ -34,6 +34,8 @@ export default defineConfig({
     react(),
     offlineList(),
     VitePWA({
+      // The desktop app has everything built in, so it needs no service worker.
+      disable: process.env.VITE_DESKTOP === '1',
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
