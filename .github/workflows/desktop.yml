@@ -130,7 +130,14 @@ jobs:
             $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             $g = [System.Drawing.Graphics]::FromImage($img); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
             New-Item -ItemType Directory -Force shots | Out-Null
-            $img.Save("shots/$name.png"); $g.Dispose(); $img.Dispose()
+            $img.Save("shots/$name.png")
+            # A small copy in the log, so the result can be checked without downloading anything.
+            $w = 640; $h = [int]($b.Height * $w / $b.Width)
+            $small = New-Object System.Drawing.Bitmap $img, $w, $h
+            $ms = New-Object System.IO.MemoryStream
+            $small.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            Write-Host "SHOT-BEGIN $name"; Write-Host ([Convert]::ToBase64String($ms.ToArray())); Write-Host "SHOT-END"
+            $small.Dispose(); $g.Dispose(); $img.Dispose()
           }
           function Try-App($exe, $name) {
             $p = Start-Process -FilePath $exe -PassThru
