@@ -167,5 +167,8 @@ export function useConfig(): SuiteConfig {
 }
 export const getConfig = () => current
 
-/** Fill in "{count}" with the number of tools shown. */
-export const fill = (s: string, count: number) => s.replace(/\{count\}/g, String(count))
+/** Fill in "{count}" with the number of tools shown (and talk about "your computer" in the desktop app). */
+export const fill = (s: string, count: number) => {
+  const out = s.replace(/\{count\}/g, String(count))
+  return import.meta.env.VITE_DESKTOP === '1' ? out.replace(/\bin your browser\b/gi, 'on your computer') : out
+}

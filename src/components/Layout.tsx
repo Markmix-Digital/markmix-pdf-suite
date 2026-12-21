@@ -81,7 +81,7 @@ function Footer() {
           <div>
             <Link to="/" className="brand"><img src="/icons/logo.svg" alt="" width={28} /> Markmix PDF Suite</Link>
             <p style={{ color: 'var(--muted)', fontSize: 14, maxWidth: 380 }}>
-              {tools.length} free tools for PDFs, images and documents. Everything runs in your browser — your files never leave your device.
+              {tools.length} free tools for PDFs, images and documents. Everything runs {DESKTOP ? 'on your computer' : 'in your browser'} — your files never leave your device.
             </p>
             <div className="cta">
               Built by <strong>Markmix Digital</strong>. Need a website, app or system? <a href={MARKMIX} target="_blank" rel="noopener">Let's talk →</a>
