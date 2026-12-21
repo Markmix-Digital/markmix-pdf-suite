@@ -1,3 +1,4 @@
+import { DESKTOP, oneTime, setupTransformers } from './platform'
 // Handwriting recognition with TrOCR (Microsoft, MIT licence) running on the device via Transformers.js.
 // The model reads one line at a time, so we first split the page into lines.
 export const HW_MODEL = 'Xenova/trocr-small-handwritten'
@@ -9,7 +10,7 @@ export function loadHandwriting(onProgress?: (v: number, label: string) => void)
   if (!pipe) {
     pipe = (async () => {
       const { pipeline, env } = await import('@huggingface/transformers')
-      env.allowLocalModels = false
+      setupTransformers(env)
       const files: Record<string, { loaded: number; total: number }> = {}
       // The small quantized model runs best on the processor (wasm) and keeps the download small.
       const device = 'wasm'
@@ -21,7 +22,7 @@ export function loadHandwriting(onProgress?: (v: number, label: string) => void)
             files[e.file] = { loaded: e.loaded, total: e.total }
             const all = Object.values(files)
             const v = all.reduce((a, f) => a + f.loaded, 0) / Math.max(1, all.reduce((a, f) => a + f.total, 0))
-            onProgress?.(v * 0.5, `Downloading handwriting model (one time, ~${HW_MODEL_SIZE})… ${Math.round(v * 100)}%`)
+            onProgress?.(v * 0.5, `${DESKTOP ? 'Loading handwriting model' : 'Downloading handwriting model'}${oneTime(HW_MODEL_SIZE)}… ${Math.round(v * 100)}%`)
           }
         }
       } as any)
@@ -89,6 +90,7 @@ export function splitLines(src: HTMLCanvasElement): HTMLCanvasElement[] {
 
 /** Has the handwriting model already been downloaded on this device? */
 export async function handwritingReady(): Promise<boolean> {
+  if (DESKTOP) return true
   try {
     const cache = await caches.open('transformers-cache')
     const keys = await cache.keys()

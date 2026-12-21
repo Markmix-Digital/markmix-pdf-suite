@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.2.0",
+    "date": "December 2026",
+    "changes": [
+      "New Markmix logo for the suite.",
+      "Tools open faster: each tool starts loading the moment you hover or touch it, and the most-used ones get ready in the background.",
+      "Compress PDF shrinks several photos at once, and Grayscale PDF is quicker.",
+      "Protect, Unlock, Repair and Compress run their PDF engine in the background, so the page never freezes.",
+      "Every OCR language now loads from our own site: faster, and more reliable.",
+      "New “Use offline” page: save all tools on your device, or get the Windows app.",
+      "A Donate button and a small thank-you card after each finished file."
+    ]
+  },
+  {
     "version": "1.1.0",
     "date": "December 2026",
     "changes": [

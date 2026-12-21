@@ -3,10 +3,11 @@ import { FileDrop } from '../../components/FileDrop'
 import { Result, Progress, ErrorNote } from '../../components/Result'
 import { useJob } from '../../components/useJob'
 import { baseName, pdfBlob, readBytes } from '../../lib/files'
-import { runQpdf } from '../../lib/qpdf'
+import { runQpdf, useWarmQpdf } from '../../lib/qpdf'
 import { openPdf, PasswordError } from '../../lib/pdf'
 
 export default function UnlockPdf() {
+  useWarmQpdf()
   const [file, setFile] = useState<File | null>(null)
   const [pw, setPw] = useState('')
   const [needPw, setNeedPw] = useState(false)

@@ -1,8 +1,8 @@
 import { StrictMode, lazy, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { Analytics } from '@vercel/analytics/react'
-import { registerSW } from 'virtual:pwa-register'
+import { DESKTOP, openExternal } from './lib/platform'
 import { Layout } from './components/Layout'
 import Home from './pages/Home'
 import ToolPage from './components/ToolPage'
@@ -15,6 +15,7 @@ const Privacy = lazy(() => Static().then(m => ({ default: m.Privacy })))
 const Changelog = lazy(() => Static().then(m => ({ default: m.Changelog })))
 const Feedback = lazy(() => Static().then(m => ({ default: m.Feedback })))
 const Share = lazy(() => import('./pages/Share'))
+const Offline = lazy(() => import('./pages/Offline'))
 
 function ScrollTop() {
   const { pathname } = useLocation()
@@ -22,11 +23,22 @@ function ScrollTop() {
   return null
 }
 
-if (import.meta.env.PROD) registerSW({ immediate: true })
+// Website: install the offline app shell. Desktop: everything is already inside the app.
+if (import.meta.env.PROD && !DESKTOP) import('virtual:pwa-register').then(m => m.registerSW({ immediate: true }))
+
+// Desktop: web links (Donate, Markmix, source code) open in the person's normal browser.
+if (DESKTOP) {
+  document.addEventListener('click', e => {
+    const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+    if (!a || a.hasAttribute('download') || a.href.startsWith('blob:') || a.href.startsWith('data:')) return
+    if (a.origin !== location.origin) { e.preventDefault(); openExternal(a.href) }
+  })
+}
+const Router = DESKTOP ? HashRouter : BrowserRouter
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <Router>
       <ScrollTop />
       <Layout>
         <Suspense fallback={<div className="container prose status">Loading…</div>}>
@@ -37,12 +49,13 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/changelog" element={<Changelog />} />
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/share" element={<Share />} />
+            <Route path="/offline" element={<Offline />} />
             <Route path="/:slug" element={<ToolPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </Layout>
-      <Analytics />
-    </BrowserRouter>
+      {!DESKTOP && <Analytics />}
+    </Router>
   </StrictMode>
 )

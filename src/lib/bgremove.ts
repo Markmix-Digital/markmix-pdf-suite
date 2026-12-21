@@ -3,6 +3,8 @@
 //    Fast, and ideal for passport photos, selfies and portraits.
 //  • "objects": IMG.LY's ISNet (AGPL-3.0), about 40 MB. Better for products, animals and anything else.
 // Both download once and are then cached by the browser, so they also work offline.
+import { IMGLY_PATH, oneTime, setupTransformers } from './platform'
+
 export type BgMode = 'people' | 'objects'
 export const BG_SIZES: Record<BgMode, string> = { people: '15 MB', objects: '45 MB' }
 
@@ -13,14 +15,14 @@ let modnet: Promise<{ model: any; processor: any; RawImage: any }> | null = null
 function loadModnet(onProgress?: Progress) {
   modnet ??= (async () => {
     const { AutoModel, AutoProcessor, RawImage, env } = await import('@huggingface/transformers')
-    env.allowLocalModels = false
+    setupTransformers(env)
     const files: Record<string, { loaded: number; total: number }> = {}
     const progress_callback = (e: any) => {
       if (e.status !== 'progress' || !e.file) return
       files[e.file] = { loaded: e.loaded, total: e.total }
       const all = Object.values(files)
       const v = all.reduce((a, f) => a + f.loaded, 0) / Math.max(1, all.reduce((a, f) => a + f.total, 0))
-      onProgress?.(v * 0.6, `Getting the AI ready (one time, ~${BG_SIZES.people})… ${Math.round(v * 100)}%`)
+      onProgress?.(v * 0.6, `Getting the AI ready${oneTime(BG_SIZES.people)}… ${Math.round(v * 100)}%`)
     }
     const [model, processor] = await Promise.all([
       AutoModel.from_pretrained('Xenova/modnet', { dtype: 'q8', device: 'wasm', progress_callback } as any),
@@ -63,10 +65,11 @@ async function removeWithIsnet(image: Blob, onProgress?: Progress): Promise<Blob
   const { removeBackground } = await import('@imgly/background-removal')
   return removeBackground(image, {
     model: 'isnet_quint8',
+    ...(IMGLY_PATH ? { publicPath: IMGLY_PATH } : {}),
     output: { format: 'image/png', quality: 1 },
     progress: (key: string, current: number, total: number) => {
       if (!onProgress || !total) return
-      onProgress(current / total, key.startsWith('fetch') ? `Getting the AI ready (one time, ~${BG_SIZES.objects})…` : 'Removing background…')
+      onProgress(current / total, key.startsWith('fetch') ? `Getting the AI ready${oneTime(BG_SIZES.objects)}…` : 'Removing background…')
     }
   })
 }

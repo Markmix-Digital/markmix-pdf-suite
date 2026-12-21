@@ -37,13 +37,11 @@ export async function renderPage(page: PDFPageProxy, scale: number, opts: { gray
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   await page.render({ canvasContext: ctx, viewport, canvas } as any).promise
   if (opts.grayscale) {
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const d = img.data
-    for (let i = 0; i < d.length; i += 4) {
-      const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]
-      d[i] = d[i + 1] = d[i + 2] = y
-    }
-    ctx.putImageData(img, 0, 0)
+    // Drop all colour in one fast, GPU-backed step.
+    ctx.globalCompositeOperation = 'saturation'
+    ctx.fillStyle = '#808080'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.globalCompositeOperation = 'source-over'
   }
   return canvas
 }

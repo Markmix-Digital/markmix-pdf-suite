@@ -5,7 +5,7 @@ import { FileList } from '../../components/FileList'
 import { Result, Progress, ErrorNote } from '../../components/Result'
 import { useJob } from '../../components/useJob'
 import { baseName, canvasToBlob, pdfBlob, readBytes, type OutFile } from '../../lib/files'
-import { runQpdf } from '../../lib/qpdf'
+import { runQpdf, useWarmQpdf } from '../../lib/qpdf'
 import { openPdf, renderPage } from '../../lib/pdf'
 
 async function repair(bytes: Uint8Array): Promise<{ bytes: Uint8Array; how: string }> {
@@ -35,6 +35,7 @@ async function repair(bytes: Uint8Array): Promise<{ bytes: Uint8Array; how: stri
 }
 
 export default function RepairPdf() {
+  useWarmQpdf()
   const [files, setFiles] = useState<File[]>([])
   const job = useJob()
   const go = () => job.run(async p => {

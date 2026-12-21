@@ -240,3 +240,22 @@ label.field, div.field { display: grid; gap: 6px; font-size: 14px; font-weight: 
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation-duration: .01ms !important; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Donate button, donate card, announcement bar and tool badges (all set from the Markmix dashboard) */
+.btn-donate, .nav a.btn-donate { background: #E5484D; color: #fff; border: 0; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.btn-donate:hover, .nav a.btn-donate:hover { background: #CC3A3F; color: #fff; }
+.support-card { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, #E5484D 12%, var(--surface, #fff)), color-mix(in srgb, var(--brand) 10%, var(--surface, #fff))); border: 1px solid color-mix(in srgb, #E5484D 25%, transparent); }
+.support-card .support-heart { color: #E5484D; flex: none; }
+.support-card .support-text { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--muted); }
+.support-card .support-text strong { color: var(--text); font-size: 16px; }
+.support-card .btn { flex: none; background: #E5484D; border-color: #E5484D; }
+.support-card.compact { padding: 12px 14px; gap: 12px; margin-top: 4px; }
+.support-card.compact .support-text strong { font-size: 14px; }
+@media (max-width: 560px) { .support-card { flex-wrap: wrap; } .support-card .btn { width: 100%; justify-content: center; } }
+.announce { font-size: 14px; color: #fff; background: var(--brand); }
+.announce.promo { background: linear-gradient(90deg, #E5484D, #6D44FF); }
+.announce.warning { background: #B45309; }
+.announce-inner { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding-top: 6px; padding-bottom: 6px; text-align: center; }
+.announce a { color: #fff; font-weight: 700; text-decoration: underline; }
+.announce .icon-btn { color: #fff; flex: none; }
+.tool-badge { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .02em; vertical-align: 2px; background: color-mix(in srgb, var(--tc, var(--brand)) 16%, transparent); color: var(--tc, var(--brand)); }

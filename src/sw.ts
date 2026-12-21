@@ -37,5 +37,5 @@ registerRoute(
     url.pathname.startsWith('/assets/') || url.pathname.startsWith('/engines/') ||
     /(^|\.)(jsdelivr\.net|huggingface\.co|hf\.co|unpkg\.com|staticimgly\.com|tessdata\.projectnaptha\.com)$/.test(url.hostname) ||
     request.destination === 'worker',
-  new CacheFirst({ cacheName: 'mx-engines', plugins: [new ExpirationPlugin({ maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 120 })] })
+  new CacheFirst({ cacheName: 'mx-engines', plugins: [new ExpirationPlugin({ maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 120 })] })
 )

@@ -3,9 +3,9 @@ import { PDFDocument, PDFName, PDFRawStream, PDFNumber, PDFArray } from '@cantoo
 import { FileDrop } from '../../components/FileDrop'
 import { FileList } from '../../components/FileList'
 import { Result, Progress, ErrorNote } from '../../components/Result'
-import { useJob, tick } from '../../components/useJob'
+import { useJob } from '../../components/useJob'
 import { baseName, canvasToBlob, formatBytes, pdfBlob, readBytes, type OutFile } from '../../lib/files'
-import { runQpdf } from '../../lib/qpdf'
+import { runQpdf, useWarmQpdf } from '../../lib/qpdf'
 import { openPdf, renderPage } from '../../lib/pdf'
 
 type Level = 'light' | 'recommended' | 'strong' | 'max'
@@ -16,9 +16,35 @@ const LEVELS: Record<Level, { label: string; hint: string; q: number; maxPx: num
   max: { label: 'Maximum', hint: 'Pages become images. Text can no longer be selected.', q: 0.55, maxPx: 0 }
 }
 
+/** Shrink one JPEG. Runs off the main page where the browser allows (OffscreenCanvas). */
+async function shrinkJpeg(src: Uint8Array, q: number, maxPx: number): Promise<{ jpg: Uint8Array; w: number; h: number } | null> {
+  const bmp = await createImageBitmap(new Blob([src as BlobPart], { type: 'image/jpeg' }))
+  const s = maxPx ? Math.min(1, maxPx / Math.max(bmp.width, bmp.height)) : 1
+  const w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s))
+  let blob: Blob
+  if (typeof OffscreenCanvas !== 'undefined') {
+    const c = new OffscreenCanvas(w, h)
+    const g = c.getContext('2d')!
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(bmp, 0, 0, w, h)
+    blob = await c.convertToBlob({ type: 'image/jpeg', quality: q })
+  } else {
+    const c = document.createElement('canvas')
+    c.width = w; c.height = h
+    const g = c.getContext('2d')!
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(bmp, 0, 0, w, h)
+    blob = await canvasToBlob(c, 'image/jpeg', q)
+  }
+  bmp.close()
+  const jpg = new Uint8Array(await blob.arrayBuffer())
+  return jpg.length < src.length ? { jpg, w, h } : null
+}
+
 /** Re-encode the JPEG photos inside a PDF at a lower quality/size. Text and vectors are untouched. */
-async function recompressImages(doc: PDFDocument, q: number, maxPx: number) {
+async function recompressImages(doc: PDFDocument, q: number, maxPx: number, p: (v: number) => void) {
   const ctx = doc.context
+  const jobs: { ref: any; obj: PDFRawStream }[] = []
   for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
     if (!(obj instanceof PDFRawStream)) continue
     const d = obj.dict
@@ -29,34 +55,28 @@ async function recompressImages(doc: PDFDocument, q: number, maxPx: number) {
     const cs = d.get(PDFName.of('ColorSpace'))
     if (cs !== PDFName.of('DeviceRGB') && cs !== PDFName.of('DeviceGray')) continue // leave CMYK/ICC images alone
     if (d.get(PDFName.of('Decode')) || d.get(PDFName.of('ImageMask'))) continue
-    try {
-      const bmp = await createImageBitmap(new Blob([obj.contents as BlobPart], { type: 'image/jpeg' }))
-      const s = maxPx ? Math.min(1, maxPx / Math.max(bmp.width, bmp.height)) : 1
-      const c = document.createElement('canvas')
-      c.width = Math.max(1, Math.round(bmp.width * s)); c.height = Math.max(1, Math.round(bmp.height * s))
-      const g = c.getContext('2d')!
-      g.drawImage(bmp, 0, 0, c.width, c.height)
-      bmp.close()
-      const gray = cs === PDFName.of('DeviceGray')
-      if (gray) {
-        const im = g.getImageData(0, 0, c.width, c.height)
-        for (let i = 0; i < im.data.length; i += 4) { const y = im.data[i]; im.data[i + 1] = y; im.data[i + 2] = y }
-        g.putImageData(im, 0, 0)
-      }
-      const jpg = new Uint8Array(await (await canvasToBlob(c, 'image/jpeg', q)).arrayBuffer())
-      if (jpg.length >= obj.contents.length) continue
-      const dict: Record<string, any> = {
-        Type: 'XObject', Subtype: 'Image', Width: c.width, Height: c.height,
-        ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode'
-      }
-      const ns = ctx.stream(jpg, dict)
-      const smask = d.get(PDFName.of('SMask'))
-      if (smask) ns.dict.set(PDFName.of('SMask'), smask)
-      ns.dict.set(PDFName.of('Length'), PDFNumber.of(jpg.length))
-      ctx.assign(ref, ns)
-    } catch { /* skip images the browser can't decode */ }
-    await tick()
+    if (obj.contents.length < 12_000) continue // tiny images: not worth it
+    jobs.push({ ref, obj })
   }
+  // Several photos at once: the browser decodes and encodes them in parallel.
+  let next = 0, done = 0
+  const lanes = Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 1))
+  await Promise.all(Array.from({ length: lanes }, async () => {
+    while (next < jobs.length) {
+      const { ref, obj } = jobs[next++]
+      try {
+        const r = await shrinkJpeg(obj.contents, q, maxPx)
+        if (r) {
+          const ns = ctx.stream(r.jpg, { Type: 'XObject', Subtype: 'Image', Width: r.w, Height: r.h, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode' })
+          const smask = obj.dict.get(PDFName.of('SMask'))
+          if (smask) ns.dict.set(PDFName.of('SMask'), smask)
+          ns.dict.set(PDFName.of('Length'), PDFNumber.of(r.jpg.length))
+          ctx.assign(ref, ns)
+        }
+      } catch { /* skip images the browser can't decode */ }
+      p(++done / Math.max(1, jobs.length))
+    }
+  }))
 }
 
 async function compressOne(file: File, level: Level, p: (v: number) => void): Promise<Uint8Array> {
@@ -78,7 +98,7 @@ async function compressOne(file: File, level: Level, p: (v: number) => void): Pr
     bytes = await out.save()
   } else if (level !== 'light') {
     const doc = await PDFDocument.load(original)
-    await recompressImages(doc, cfg.q, cfg.maxPx)
+    await recompressImages(doc, cfg.q, cfg.maxPx, v => p(0.1 + v * 0.8))
     bytes = await doc.save({ useObjectStreams: true })
   }
   p(0.95)
@@ -89,6 +109,7 @@ async function compressOne(file: File, level: Level, p: (v: number) => void): Pr
 }
 
 export default function CompressPdf() {
+  useWarmQpdf()
   const [files, setFiles] = useState<File[]>([])
   const [level, setLevel] = useState<Level>('recommended')
   const job = useJob()

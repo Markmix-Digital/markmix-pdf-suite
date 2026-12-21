@@ -35,6 +35,7 @@ for (const t of meta.tools) urls.push(page(`/${t.slug}`, `${t.name} — Free & p
 for (const [p, title, d] of [
   ['/support', 'Support Markmix — Markmix PDF Suite', 'Markmix PDF Suite is free and open source. Here is how you can help keep it that way.'],
   ['/privacy', 'Privacy — Markmix PDF Suite', 'Your files never leave your device. Here is exactly how Markmix PDF Suite handles your data.'],
+  ['/offline', 'Use offline — Markmix PDF Suite', 'Save every Markmix PDF Suite tool on your device, or get the Windows app, and work with no internet connection.'],
   ['/changelog', "What's new — Markmix PDF Suite", 'New tools and improvements in Markmix PDF Suite.'],
   ['/feedback', 'Feedback & bug reports — Markmix PDF Suite', 'Tell us what to improve, report a bug or suggest a new tool.']
 ]) urls.push(page(p, title, d))

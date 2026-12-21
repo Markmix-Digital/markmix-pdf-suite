@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Moon, Sun, Heart } from 'lucide-react'
-import { categories, tools } from '../tools/registry'
+import { Moon, Sun, Heart, X } from 'lucide-react'
+import { preloadProps, useSuite } from '../tools/registry'
+import { refreshConfig } from '../lib/siteConfig'
+import { DESKTOP } from '../lib/platform'
 
 export const SITE = 'https://markmixpdf.vercel.app'
 export const MARKMIX = 'https://markmix-digital.vercel.app'
@@ -23,9 +25,32 @@ function ThemeToggle() {
   )
 }
 
+function Announcement() {
+  const { config } = useSuite()
+  const a = config.announcement
+  const id = `mx-ann:${a.text}`
+  const [closed, setClosed] = useState(() => { try { return sessionStorage.getItem(id) === '1' } catch { return false } })
+  if (!a.show || closed) return null
+  const external = /^https:/.test(a.href)
+  return (
+    <div className={`announce ${a.tone}`} role="status">
+      <div className="container announce-inner">
+        <span>{a.text}{a.href && a.linkLabel && <> {external
+          ? <a href={a.href} target="_blank" rel="noopener">{a.linkLabel} →</a>
+          : <Link to={a.href}>{a.linkLabel} →</Link>}</>}</span>
+        <button className="icon-btn" aria-label="Close" onClick={() => { setClosed(true); try { sessionStorage.setItem(id, '1') } catch {} }}><X size={16} /></button>
+      </div>
+    </div>
+  )
+}
+
 export function Layout({ children }: { children: ReactNode }) {
+  const { config } = useSuite()
+  useEffect(() => { refreshConfig() }, [])
+  const s = config.support
   return (
     <>
+      <Announcement />
       <header className="header">
         <div className="container header-inner">
           <Link to="/" className="brand">
@@ -35,6 +60,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <nav className="nav">
             <NavLink to="/" className="hide-sm">All tools</NavLink>
             <NavLink to="/support" className="hide-sm">Support</NavLink>
+            {s.show && s.inHeader && <a className="btn btn-sm btn-donate" href={s.href} target="_blank" rel="noopener"><Heart size={15} /> {s.button}</a>}
             <ThemeToggle />
           </nav>
         </div>
@@ -46,6 +72,7 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 function Footer() {
+  const { listed: tools, categories, config } = useSuite()
   const pick = (cat: string, n = 4) => tools.filter(t => t.category === cat).slice(0, n)
   return (
     <footer className="footer">
@@ -62,7 +89,7 @@ function Footer() {
           </div>
           <div>
             <h4>Popular tools</h4>
-            {[...pick('organize', 2), ...pick('optimize', 1), ...pick('image', 2)].map(t => <Link key={t.slug} to={`/${t.slug}`}>{t.name}</Link>)}
+            {[...pick('organize', 2), ...pick('optimize', 1), ...pick('image', 2)].map(t => <Link key={t.slug} to={`/${t.slug}`} {...preloadProps(t.slug)}>{t.name}</Link>)}
           </div>
           <div>
             <h4>Categories</h4>
@@ -70,7 +97,9 @@ function Footer() {
           </div>
           <div>
             <h4>Markmix</h4>
-            <Link to="/support"><Heart size={13} style={{ verticalAlign: -2 }} /> Support Markmix</Link>
+            {config.support.show && <a href={config.support.href} target="_blank" rel="noopener"><Heart size={13} style={{ verticalAlign: -2 }} /> Donate</a>}
+            <Link to="/support">Support Markmix</Link>
+            <Link to="/offline">{DESKTOP ? 'Works offline' : 'Use offline · Windows app'}</Link>
             <Link to="/privacy">Privacy</Link>
             <Link to="/changelog">What's new</Link>
             <Link to="/feedback">Feedback & bugs</Link>

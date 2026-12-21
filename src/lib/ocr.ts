@@ -1,9 +1,11 @@
 import { StandardFonts, degrees, pushGraphicsState, popGraphicsState, setTextRenderingMode, setCharacterSqueeze, TextRenderingMode, type PDFDocument, type PDFFont, type PDFPage } from '@cantoo/pdf-lib'
 import { displaySize, toMedia } from './pdfdraw'
 
+import { oneTime } from './platform'
+
 export const OCR_LANGS: [string, string][] = [
   ['eng', 'English'], ['fra', 'French'], ['spa', 'Spanish'], ['por', 'Portuguese'], ['deu', 'German'],
-  ['ita', 'Italian'], ['nld', 'Dutch'], ['ara', 'Arabic'], ['hin', 'Hindi'], ['chi_sim', 'Chinese (Simplified)'], ['swa', 'Swahili'], ['hau', 'Hausa'], ['yor', 'Yoruba']
+  ['ita', 'Italian'], ['nld', 'Dutch'], ['ara', 'Arabic'], ['hin', 'Hindi'], ['chi_sim', 'Chinese (Simplified)'], ['swa', 'Swahili'], ['yor', 'Yoruba']
 ]
 
 export type OcrWord = { text: string; x0: number; y0: number; x1: number; y1: number }
@@ -27,18 +29,17 @@ export function getOcr(langs: string[], onProgress?: (v: number, label: string) 
   return w
 }
 
-/** Start an OCR worker. English is served from our own site; other languages come from jsDelivr. */
+/** Start an OCR worker. Everything it needs comes from our own site. */
 export async function createOcr(langs: string[], onProgress?: (v: number, label: string) => void): Promise<Worker> {
   const { createWorker } = await import('tesseract.js')
-  const onlyEng = langs.length === 1 && langs[0] === 'eng'
   return createWorker(langs, 1, {
     workerPath: '/engines/ocr/worker.min.js',
     corePath: '/engines/ocr/core',
-    langPath: onlyEng ? '/engines/ocr/lang' : 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/{lang}/4.0.0_best_int'.replace('{lang}', langs[0]),
+    langPath: '/engines/ocr/lang', // every language is served from our own site (and inside the desktop app)
     gzip: true,
     logger: (m: { status: string; progress: number }) => {
       if (!onProgress) return
-      if (m.status.includes('loading')) onProgress(m.progress * 0.1, 'Loading text recognition (one time, ~6 MB)…')
+      if (m.status.includes('loading')) onProgress(m.progress * 0.1, `Loading text recognition${oneTime('6 MB')}…`)
     }
   } as any) as unknown as Worker
 }

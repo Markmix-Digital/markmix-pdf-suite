@@ -1,10 +1,38 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readdirSync, statSync, writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
+
+/** Writes dist/offline-files.json: every file the tools need, for the "Use offline" button. */
+function offlineList() {
+  return {
+    name: 'offline-list',
+    apply: 'build' as const,
+    closeBundle() {
+      const root = 'dist'
+      const out: { url: string; size: number }[] = []
+      const walk = (dir: string) => {
+        for (const f of readdirSync(dir)) {
+          const p = join(dir, f)
+          const st = statSync(p)
+          if (st.isDirectory()) { walk(p); continue }
+          const url = '/' + relative(root, p).split('\\').join('/')
+          // The AI engine's own copies (ort-wasm) are fetched by the engine itself when first used.
+          if (!/^\/(assets|engines)\//.test(url) || url.endsWith('.map') || /\/ort-wasm/.test(url)) continue
+          out.push({ url, size: st.size })
+        }
+      }
+      try { walk(root) } catch { return }
+      writeFileSync(join(root, 'offline-files.json'), JSON.stringify(out))
+    }
+  }
+}
 
 export default defineConfig({
   plugins: [
     react(),
+    offlineList(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -20,13 +48,13 @@ export default defineConfig({
         short_name: 'Markmix PDF',
         description: 'Free PDF, image & document tools. Your files never leave your device.',
         theme_color: '#4F2BD9',
-        background_color: '#0F0B1F',
+        background_color: '#0F172A',
         display: 'standalone',
         start_url: '/',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ],
         share_target: {
           action: '/share-target',

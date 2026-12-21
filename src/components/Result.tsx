@@ -4,15 +4,17 @@ import { CheckCircle2, Download, Share2, RotateCcw, ArrowRight } from 'lucide-re
 import { t } from '../i18n'
 import { downloadBlob, formatBytes, zipFiles, type OutFile } from '../lib/files'
 import { handOff } from '../lib/handoff'
-import { nextToolsFor } from '../tools/registry'
+import { nextToolsFor, useSuite } from '../tools/registry'
+import { SupportCard } from './SupportCard'
 
 export function Result({ files, onReset, note }: { files: OutFile[]; onReset: () => void; note?: string }) {
   const nav = useNavigate()
+  const { config, info } = useSuite()
   const [busy, setBusy] = useState(false)
   if (!files.length) return null
   const shareable = typeof navigator.share === 'function' && typeof navigator.canShare === 'function'
   const asFiles = () => files.map(f => new File([f.blob], f.name, { type: f.blob.type }))
-  const next = files.length >= 1 ? nextToolsFor(files[0].blob.type) : []
+  const next = (files.length >= 1 ? nextToolsFor(files[0].blob.type) : []).map(n => info(n.slug)!).filter(n => n && n.show && n.available)
 
   const share = async () => {
     try {
@@ -55,6 +57,7 @@ export function Result({ files, onReset, note }: { files: OutFile[]; onReset: ()
           </div>
         </div>
       )}
+      {config.support.onResults && <SupportCard compact />}
     </div>
   )
 }

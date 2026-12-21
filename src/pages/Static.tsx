@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Heart, GitBranch as Github, Briefcase, Send, Coffee, Smartphone } from 'lucide-react'
-import { useSeo, MARKMIX, REPO } from '../components/Layout'
+import { getConfig } from '../lib/siteConfig'
+import { useSeo, MARKMIX, REPO, SITE } from '../components/Layout'
+import { DESKTOP } from '../lib/platform'
 import changelog from '../changelog.json'
 
 // Donations go through the Markmix Digital website's Donate page (mobile money and card in Paystack's
@@ -13,6 +15,7 @@ export const SUPPORT_LINKS = {
 }
 
 export function Support() {
+  const donate = getConfig().support.href || SUPPORT_LINKS.paystack
   useSeo('Support Markmix — Markmix PDF Suite', 'Markmix PDF Suite is free and open source. Here is how you can help keep it that way.')
   const has = Object.values(SUPPORT_LINKS).some(Boolean)
   return (
@@ -24,7 +27,7 @@ export function Support() {
         <h2 style={{ marginTop: 0 }}>Donate</h2>
         {has ? (
           <div className="row">
-            {SUPPORT_LINKS.paystack && <a className="btn btn-primary" href={SUPPORT_LINKS.paystack} target="_blank" rel="noopener"><Smartphone size={18} /> Donate with mobile money or card</a>}
+            {donate && <a className="btn btn-primary" href={donate} target="_blank" rel="noopener"><Smartphone size={18} /> Donate with mobile money or card</a>}
             {SUPPORT_LINKS.buyMeACoffee && <a className="btn btn-outline" href={SUPPORT_LINKS.buyMeACoffee} target="_blank" rel="noopener"><Coffee size={18} /> Buy me a coffee</a>}
             {SUPPORT_LINKS.githubSponsors && <a className="btn btn-outline" href={SUPPORT_LINKS.githubSponsors} target="_blank" rel="noopener"><Github size={18} /> GitHub Sponsors</a>}
           </div>
@@ -93,9 +96,9 @@ export function Feedback() {
   const send = async () => {
     setState('sending')
     try {
-      const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, message: msg, email, page: document.referrer }) })
+      const r = await fetch(DESKTOP ? `${SITE}/api/feedback` : '/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, message: msg, email, page: document.referrer }) })
       setState(r.ok ? 'sent' : 'error')
-    } catch { setState('error') }
+    } catch { setState('error') }  // offline: the message stays in the box so it can be sent later
   }
   return (
     <div className="container prose">

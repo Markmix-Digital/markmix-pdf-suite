@@ -8,7 +8,21 @@ export const config = { runtime: 'edge' }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 
+// The desktop app sends feedback from its own origin.
+const APP_ORIGINS = ['http://tauri.localhost', 'https://tauri.localhost', 'tauri://localhost']
+
 export default async function handler(req: Request): Promise<Response> {
+  const origin = req.headers.get('origin') || ''
+  const cors: Record<string, string> = APP_ORIGINS.includes(origin)
+    ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' }
+    : {}
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+  const res = await handle(req)
+  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v)
+  return res
+}
+
+async function handle(req: Request): Promise<Response> {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 })
   const key = process.env.RESEND_API_KEY
   const to = process.env.FEEDBACK_TO
