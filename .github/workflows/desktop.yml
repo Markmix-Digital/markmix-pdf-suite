@@ -120,15 +120,49 @@ jobs:
           Get-ChildItem out | Format-Table Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
           "version=$v" >> $env:GITHUB_OUTPUT
 
-      - name: Check the app starts and keeps running
+      - name: Check the installer, the installed app and the portable app (offline)
         shell: pwsh
         run: |
-          $exe = "desktop/src-tauri/target/release/Markmix PDF Suite.exe"
-          $proc = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 20
-          if ($proc.HasExited) { Write-Error "The app closed by itself (exit code $($proc.ExitCode))"; exit 1 }
-          Write-Host "The app is running."
-          Stop-Process -Id $proc.Id -Force
+          $v = "${{ steps.pack.outputs.version }}"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($img); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            New-Item -ItemType Directory -Force shots | Out-Null
+            $img.Save("shots/$name.png"); $g.Dispose(); $img.Dispose()
+          }
+          function Try-App($exe, $name) {
+            $p = Start-Process -FilePath $exe -PassThru
+            Start-Sleep -Seconds 25
+            Shot $name
+            if ($p.HasExited) { Write-Error "$name closed by itself (exit code $($p.ExitCode))"; exit 1 }
+            Write-Host "$name is running."
+            Stop-Process -Id $p.Id -Force; Start-Sleep -Seconds 3
+          }
+          # Cut this machine off the internet for the app (outbound firewall block on everything).
+          New-NetFirewallRule -DisplayName "No internet for test" -Direction Outbound -Action Block -RemoteAddress Internet | Out-Null
+
+          # 1. Installer: silent install for this user, then start the installed app.
+          Start-Process -FilePath "out/Markmix-PDF-Suite-$v-Setup.exe" -ArgumentList "/S" -Wait
+          $installed = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter "Markmix PDF Suite.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $installed) { Write-Error "The installer did not install the app"; exit 1 }
+          Write-Host "Installed at $($installed.FullName)"
+          Try-App $installed.FullName "installed-app"
+
+          # 2. Portable: unzip and start from the folder.
+          Expand-Archive "out/Markmix-PDF-Suite-$v-Portable.zip" -DestinationPath portable-test
+          Try-App "portable-test/Markmix PDF Suite Portable/Markmix PDF Suite.exe" "portable-app"
+
+          Remove-NetFirewallRule -DisplayName "No internet for test"
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-screenshots
+          path: shots/*.png
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:
