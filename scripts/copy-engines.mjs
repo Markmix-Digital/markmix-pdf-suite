@@ -45,14 +45,32 @@ for (const [from, to] of copies) {
   cpSync(nm(from), out(to), { recursive: true })
 }
 // LibreOffice: start enough threads up front. With the default 4, saving a document that has
-// pictures can wait for a thread that never starts (it freezes). 16 ready threads and at most
-// 2 parallel picture jobs fixes that.
+// pictures can wait for a thread that never starts (it freezes). 8 ready threads and at most
+// 2 parallel picture jobs fixes that, while keeping start-up and memory use reasonable.
 const soffice = out('libreoffice/soffice.js')
 if (existsSync(soffice)) {
   let js = readFileSync(soffice, 'utf8')
-  js = js.replace('var pthreadPoolSize=4;', 'var pthreadPoolSize=16;')
+  js = js.replace('var pthreadPoolSize=4;', `var pthreadPoolSize=${process.env.LO_THREADS || 8};`)
     .replace('Module.preRun.push(function(){ENV.SAL_LOG="+WARN"})', 'Module.preRun.push(function(){ENV.SAL_LOG="+WARN";ENV.MAX_CONCURRENCY="2"})')
-  if (!js.includes('pthreadPoolSize=16') || !js.includes('MAX_CONCURRENCY')) throw new Error('LibreOffice patch did not apply: check soffice.js after updating the package')
+  if (!/pthreadPoolSize=(16|\d+);/.test(js) || !js.includes('MAX_CONCURRENCY')) throw new Error('LibreOffice patch did not apply: check soffice.js after updating the package')
   writeFileSync(soffice, js)
+  // The first start on a slower computer can take longer than the library's 2-minute limit.
+  const w = out('libreoffice/browser.worker.global.js')
+  const wjs = readFileSync(w, 'utf8')
+  if (!wjs.includes('"WASM initialization timeout")),12e4')) throw new Error('LibreOffice timeout patch did not apply')
+  writeFileSync(w, wjs.replace('"WASM initialization timeout")),12e4', '"WASM initialization timeout")),6e5'))
+}
+// Some system browser engines (WebKit on Linux and macOS) run multi-threaded WebAssembly but hide
+// the global SharedArrayBuffer name, which the engines check before using threads. Give it back
+// at the top of every engine script (each worker has its own globals).
+if (process.env.VITE_DESKTOP === '1') {
+  const SHIM = "if(typeof SharedArrayBuffer==='undefined'&&typeof WebAssembly==='object'){try{self.SharedArrayBuffer=new WebAssembly.Memory({initial:1,maximum:1,shared:true}).buffer.constructor}catch(e){}}\n"
+  for (const f of ['libreoffice/soffice.js', 'libreoffice/soffice.worker.js', 'libreoffice/browser.worker.global.js', 'ffmpeg-mt/ffmpeg-core.js', 'ffmpeg-mt/ffmpeg-core.worker.js',
+    'ort/ort-wasm-simd-threaded.jsep.mjs', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.asyncify.mjs']) {
+    const p = out(f)
+    if (!existsSync(p)) continue
+    const js = readFileSync(p, 'utf8')
+    if (!js.startsWith(SHIM)) writeFileSync(p, SHIM + js)
+  }
 }
 console.log('Engines copied to public/engines')

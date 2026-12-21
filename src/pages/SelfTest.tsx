@@ -33,7 +33,10 @@ function wav(seconds = 2, rate = 44100) {
 }
 
 const TESTS: [string, () => Promise<string>][] = [
-  ['Engines can share memory (fast mode)', async () => { if (!crossOriginIsolated) throw new Error('not isolated'); return 'yes' }],
+  ['Engines can share memory (fast mode)', async () => {
+    const d = `isolated: ${crossOriginIsolated}, SharedArrayBuffer: ${typeof SharedArrayBuffer}, WebAssembly threads: ${(() => { try { return new WebAssembly.Memory({ initial: 1, maximum: 2, shared: true } as any).buffer.constructor.name } catch (e: any) { return 'no (' + e.message + ')' } })()}`
+    if (!crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') throw new Error(d); return d
+  }],
   ['Save dialog', async () => { const t = (window as any).__TAURI__; if (!t?.dialog?.save || !t?.fs?.writeFile) throw new Error('not available'); return 'ready' }],
   ['qpdf (PDF engine)', async () => {
     const d = await PDFDocument.create(); const f = await d.embedFont(StandardFonts.Helvetica); d.addPage().drawText('Markmix', { x: 50, y: 700, size: 30, font: f })
@@ -55,7 +58,7 @@ const TESTS: [string, () => Promise<string>][] = [
     const doc = new Document({ sections: [{ children: [new Paragraph({ children: [new TextRun({ text: 'Markmix self-test', bold: true, size: 40 })] }), new Paragraph({ children: [new ImageRun({ data: png, type: 'png', transformation: { width: 320, height: 240 } } as any)] })] }] })
     const file = new File([await Packer.toBlob(doc)], 'selftest.docx')
     const { libreOfficeAvailable, officeToPdf } = await import('../lib/libreoffice'); if (!libreOfficeAvailable()) throw new Error('not available on this device')
-    const pdf = await officeToPdf(file, () => {}); return `PDF ${pdf.length} bytes`
+    const t0 = performance.now(); const pdf = await officeToPdf(file, () => {}, 540_000); return `PDF ${pdf.length} bytes (incl. start-up ${Math.round((performance.now() - t0) / 1000)}s)`
   }],
   ['FFmpeg (video & audio)', async () => {
     const m = await import('../lib/media'); const r = await m.compressMedia(wav(), 'best', () => {}); if (!r) throw new Error('no output')
@@ -86,7 +89,7 @@ export default function SelfTest() {
         const t = performance.now()
         let ok = false, detail = ''
         try {
-          detail = await Promise.race([TESTS[i][1](), new Promise<string>((_, rej) => setTimeout(() => rej(new Error('timed out')), 240_000))])
+          detail = await Promise.race([TESTS[i][1](), new Promise<string>((_, rej) => setTimeout(() => rej(new Error('timed out')), 600_000))])
           ok = true
         } catch (e: any) { detail = e?.message || String(e) }
         if (!alive) return

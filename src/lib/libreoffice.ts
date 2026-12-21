@@ -1,15 +1,24 @@
 // LibreOffice (MPL-2.0) compiled to WebAssembly: near-perfect Word, Excel and PowerPoint to PDF.
-// Apps only (about 250 MB, built in). It starts in the background the first time it's needed and
-// is reused after that. If it can't run (e.g. a phone low on memory), the lighter converter is used.
+// Apps only (about 250 MB, built in). It warms up quietly in the background when the app opens.
+// Conversions never wait long for it: if it isn't ready yet, the built-in converter is used.
+// How fast it starts depends on the system's browser engine (quick on Windows and Android;
+// on some Mac and Linux systems it can take a few minutes, or not start at all).
 import { HQ } from './platform'
 
+type State = 'idle' | 'starting' | 'ready' | 'failed'
+let state: State = 'idle'
 let converter: Promise<any> | null = null
-let failed = false
+const listeners = new Set<(s: State) => void>()
+const set = (s: State) => { state = s; listeners.forEach(f => f(s)) }
+export const libreOfficeState = () => state
+export function onLibreOfficeState(f: (s: State) => void) { listeners.add(f); return () => { listeners.delete(f) } }
 
-export const libreOfficeAvailable = () => HQ && !failed && typeof SharedArrayBuffer !== 'undefined' && crossOriginIsolated
+export const libreOfficeAvailable = () => HQ && state !== 'failed' && typeof SharedArrayBuffer !== 'undefined' && crossOriginIsolated
 
-function start(onProgress?: (v: number, l: string) => void) {
+function start() {
+  if (!libreOfficeAvailable()) return Promise.reject(new Error('LibreOffice is not available on this device'))
   converter ??= (async () => {
+    set('starting')
     const { WorkerBrowserConverter } = await import('@matbee/libreoffice-converter/browser')
     const base = `${location.origin}/engines/libreoffice/`
     const c = new WorkerBrowserConverter({
@@ -17,36 +26,40 @@ function start(onProgress?: (v: number, l: string) => void) {
       sofficeWasm: `${base}soffice.wasm`,
       sofficeData: `${base}soffice.data`,
       sofficeWorkerJs: `${base}soffice.worker.js`,
-      browserWorkerJs: `${base}browser.worker.global.js`,
-      onProgress: (i: { percent: number; message: string }) => onProgress?.(Math.min(0.5, i.percent / 200), 'Starting LibreOffice (first time takes a moment)…')
+      browserWorkerJs: `${base}browser.worker.global.js`
     } as any)
     const t = performance.now()
     await c.initialize()
     console.info(`[engine] libreoffice started in ${Math.round(performance.now() - t)} ms`)
+    set('ready')
     return c
-  })().catch(e => { converter = null; failed = true; throw e })
+  })().catch(e => { converter = null; set('failed'); throw e })
   return converter
 }
 
-/** Start LibreOffice early (when an Office tool opens), so converting feels instant. */
+/** Start LibreOffice in the background (app start, or when an Office tool opens). */
 export function warmLibreOffice() { if (libreOfficeAvailable()) start().catch(() => {}) }
 
-/** Convert an Office file to PDF with LibreOffice. */
-export async function officeToPdf(file: File, onProgress: (v: number, l: string) => void): Promise<Uint8Array> {
-  const c = await start(onProgress)
-  onProgress(0.6, 'Converting with LibreOffice…')
+const wait = (ms: number) => new Promise<never>((_, reject) => setTimeout(() => reject(new Error('LibreOffice is still starting')), ms))
+
+/**
+ * Convert an Office file to PDF with LibreOffice. maxWaitMs: how long to wait for LibreOffice to
+ * finish starting (formats only LibreOffice can read wait longer).
+ */
+export async function officeToPdf(file: File, onProgress: (v: number, l: string) => void, maxWaitMs = 20_000): Promise<Uint8Array> {
+  if (state !== 'ready') onProgress(0.05, 'Starting LibreOffice…')
+  const c = await Promise.race([start(), wait(maxWaitMs)])
+  onProgress(0.3, 'Converting with LibreOffice…')
   const ext = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase()
-  // Safety net: if LibreOffice hasn't finished in 3 minutes, stop it and use the built-in converter.
+  // Safety net: if a conversion hasn't finished in 3 minutes, stop LibreOffice and use the built-in converter.
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('LibreOffice took too long')), 180_000) })
-  let res: any
   try {
-    res = await Promise.race([c.convert(new Uint8Array(await file.arrayBuffer()), { outputFormat: 'pdf', inputFormat: ext || undefined }, file.name), timeout])
+    const res: any = await Promise.race([c.convert(new Uint8Array(await file.arrayBuffer()), { outputFormat: 'pdf', inputFormat: ext || undefined }, file.name), timeout])
+    console.info('[engine] libreoffice ok')
+    return res.data as Uint8Array
   } catch (e) {
-    try { await c.destroy() } catch { /* already gone */ }
-    converter = null; failed = true
+    if (String((e as Error)?.message).includes('too long')) { try { await c.destroy() } catch { /* gone */ } converter = null; set('failed') }
     throw e
   } finally { clearTimeout(timer) }
-  console.info('[engine] libreoffice ok')
-  return res.data as Uint8Array
 }

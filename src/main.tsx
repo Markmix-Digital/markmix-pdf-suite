@@ -35,6 +35,12 @@ if (DESKTOP) {
     if (a.origin !== location.origin) { e.preventDefault(); openExternal(a.href) }
   })
 }
+// Apps: some system browser engines hide the SharedArrayBuffer name even though threads work.
+if (DESKTOP && typeof SharedArrayBuffer === 'undefined') {
+  try { (globalThis as any).SharedArrayBuffer = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true } as any).buffer.constructor } catch { /* no threads here */ }
+}
+// Apps: warm LibreOffice up in the background once the app has settled, so it's ready when needed.
+if (DESKTOP && !location.hash.includes('selftest')) setTimeout(() => { import('./lib/libreoffice').then(m => m.warmLibreOffice()) }, 8000)
 const Router = DESKTOP ? HashRouter : BrowserRouter
 
 createRoot(document.getElementById('root')!).render(

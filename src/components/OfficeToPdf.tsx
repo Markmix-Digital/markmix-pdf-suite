@@ -4,7 +4,7 @@ import { FileList } from './FileList'
 import { Result, Progress, ErrorNote } from './Result'
 import { useJob } from './useJob'
 import { baseName, pdfBlob, type OutFile } from '../lib/files'
-import { libreOfficeAvailable, officeToPdf, warmLibreOffice } from '../lib/libreoffice'
+import { libreOfficeAvailable, libreOfficeState, officeToPdf, onLibreOfficeState, warmLibreOffice } from '../lib/libreoffice'
 
 type Kind = 'docx' | 'xlsx' | 'pptx'
 const ACCEPT: Record<Kind, string> = {
@@ -25,7 +25,8 @@ export function OfficeToPdf({ kind }: { kind: Kind }) {
   const [grid, setGrid] = useState(true)
   const job = useJob()
   const hq = libreOfficeAvailable()
-  useEffect(() => { warmLibreOffice() }, [])
+  const [lo, setLo] = useState(libreOfficeState())
+  useEffect(() => { warmLibreOffice(); return onLibreOfficeState(setLo) }, [])
 
   const go = () => job.run(async p => {
     const office = await import('../lib/office')
@@ -34,7 +35,9 @@ export function OfficeToPdf({ kind }: { kind: Kind }) {
       const step = (v: number, l?: string) => p((i + v) / files.length, `${files[i].name}: ${l ?? 'converting…'}`)
       let bytes: Uint8Array | null = null
       if (libreOfficeAvailable()) {
-        try { bytes = await officeToPdf(files[i], step) } catch (e) { console.warn('LibreOffice failed, using the built-in converter', e) }
+        // Formats only LibreOffice can read may wait for it to start; others don't wait long.
+        const onlyLo = !/\.(docx|xlsx|pptx)$/i.test(files[i].name)
+        try { bytes = await officeToPdf(files[i], step, onlyLo ? 600_000 : 20_000) } catch (e) { console.warn('LibreOffice not used, using the built-in converter', e) }
       }
       if (!bytes && !/\.(docx|xlsx|pptx)$/i.test(files[i].name)) throw new Error(`${files[i].name}: this format needs LibreOffice, which could not start on this device.`)
       bytes ??= kind === 'docx' ? await office.docxToPdf(files[i], step) : kind === 'xlsx' ? await office.xlsxToPdf(files[i], step, { gridlines: grid }) : await office.pptxToPdf(files[i], step)
@@ -55,7 +58,9 @@ export function OfficeToPdf({ kind }: { kind: Kind }) {
       <div className="panel stack">
         <FileList files={files} onChange={setFiles} />
         {kind === 'xlsx' && <label className="check"><input type="checkbox" checked={grid} onChange={e => setGrid(e.target.checked)} /> Show cell gridlines</label>}
-        {hq ? <div className="note">Converted with LibreOffice, built into this app: layouts, fonts and tables come out just like the original.</div> : <div className="note">This fast in-browser converter handles most everyday files well. Very complex layouts, special fonts or animations may look a little different from {NAME[kind]}. For a perfect copy, use the Windows, Mac, Linux or Android app.</div>}
+        {hq ? <div className="note">{lo === 'ready' ? 'Converted with LibreOffice, built into this app: layouts, fonts and tables come out just like the original.'
+          : lo === 'failed' ? 'LibreOffice could not start on this computer, so the fast built-in converter is used.'
+          : 'LibreOffice (best quality) is starting in the background. If it isn’t ready in a few seconds, the fast built-in converter is used instead.'}</div> : <div className="note">This fast in-browser converter handles most everyday files well. Very complex layouts, special fonts or animations may look a little different from {NAME[kind]}. For a perfect copy, use the Windows, Mac, Linux or Android app.</div>}
         <ErrorNote error={job.error} />
         <div><button className="btn btn-primary btn-lg" disabled={job.busy} onClick={go}>Convert to PDF</button></div>
       </div>

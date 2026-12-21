@@ -150,7 +150,7 @@ jobs:
           $env:MX_SELFTEST = "1"
           $p = Start-Process -FilePath $exe.FullName -PassThru
           $title = ""
-          for ($i = 0; $i -lt 100; $i++) { Start-Sleep 6; $p.Refresh(); $title = $p.MainWindowTitle; if ($title -like "SELFTEST:*") { break } }
+          for ($i = 0; $i -lt 150; $i++) { Start-Sleep 6; $p.Refresh(); $title = $p.MainWindowTitle; if ($title -like "SELFTEST:*") { break } }
           Write-Host "Window title: $title"
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
@@ -173,7 +173,7 @@ jobs:
           APP=$(ls -d desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app | head -1)
           MX_SELFTEST=1 "$APP/Contents/MacOS/Markmix PDF Suite" &
           PID=$!
-          sleep 360
+          sleep 780
           screencapture -x /tmp/shot.png || true
           sips -Z 900 -s format jpeg /tmp/shot.png --out /tmp/shot.jpg >/dev/null 2>&1 || true
           echo "SHOT-BEGIN macos"; base64 -i /tmp/shot.jpg | tr -d '\n'; echo; echo "SHOT-END"
@@ -188,7 +188,7 @@ jobs:
           sleep 3
           MX_SELFTEST=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 "$BIN" >/tmp/app.log 2>&1 &
           PID=$!
-          sleep 360
+          sleep 780
           import -window root -resize 900x /tmp/shot.jpg || true
           echo "SHOT-BEGIN linux"; base64 -w0 /tmp/shot.jpg; echo; echo "SHOT-END"
           tail -20 /tmp/app.log || true
