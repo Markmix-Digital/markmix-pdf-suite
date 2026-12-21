@@ -271,7 +271,7 @@ jobs:
           PY
           grep -n "signingConfig" app/build.gradle.kts
 
-      - name: Build the APK (64-bit ARM: nearly all phones from the last 8 years)
+      - name: Build the APK for 64-bit ARM phones (nearly all phones from the last 8 years)
         working-directory: desktop
         run: npx tauri android build --apk --target aarch64
 
