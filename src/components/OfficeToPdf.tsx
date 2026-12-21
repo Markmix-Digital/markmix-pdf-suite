@@ -60,7 +60,7 @@ export function OfficeToPdf({ kind }: { kind: Kind }) {
         {kind === 'xlsx' && <label className="check"><input type="checkbox" checked={grid} onChange={e => setGrid(e.target.checked)} /> Show cell gridlines</label>}
         {hq ? <div className="note">{lo === 'ready' ? 'Converted with LibreOffice, built into this app: layouts, fonts and tables come out just like the original.'
           : lo === 'failed' ? 'LibreOffice could not start on this computer, so the fast built-in converter is used.'
-          : 'LibreOffice (best quality) is starting in the background. If it isn’t ready in a few seconds, the fast built-in converter is used instead.'}</div> : <div className="note">This fast in-browser converter handles most everyday files well. Very complex layouts, special fonts or animations may look a little different from {NAME[kind]}. For a perfect copy, use the Windows, Mac, Linux or Android app.</div>}
+          : 'LibreOffice (best quality) is starting in the background. If it isn’t ready in a few seconds, the fast built-in converter is used instead.'}</div> : <div className="note">This fast in-browser converter handles most everyday files well. Very complex layouts, special fonts or animations may look a little different from {NAME[kind]}. For a perfect copy, use the Windows, Mac or Android app.</div>}
         <ErrorNote error={job.error} />
         <div><button className="btn btn-primary btn-lg" disabled={job.busy} onClick={go}>Convert to PDF</button></div>
       </div>

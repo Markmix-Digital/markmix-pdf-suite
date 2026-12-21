@@ -65,7 +65,7 @@ export default function Offline() {
 
       <div className="panel stack">
         <h2 style={{ marginTop: 0 }}><Monitor size={20} style={{ verticalAlign: -3 }} /> Apps for Windows, Mac, Linux and Android</h2>
-        <p style={{ margin: 0 }}>All 35 tools in one app, fully offline from the first launch, with the high-quality engines built in: LibreOffice for perfect Word, Excel and PowerPoint to PDF, Ghostscript for stronger PDF compression, a faster video engine, the most accurate English OCR and larger AI models. Windows also has a portable version that runs from a USB stick.</p>
+        <p style={{ margin: 0 }}>All 35 tools in one app, fully offline from the first launch, with the high-quality engines built in: LibreOffice for perfect Word, Excel and PowerPoint to PDF (Windows, Mac and Android), Ghostscript for stronger PDF compression, a faster video engine, the most accurate English OCR and larger AI models. Windows also has a portable version that runs from a USB stick.</p>
         <div className="row"><a className="btn btn-primary" href={RELEASES} target="_blank" rel="noopener"><Download size={18} /> Download the app</a></div>
         <p className="status" style={{ margin: 0 }}>On the download page, pick the file for your device: <strong>Windows-Setup.exe</strong>, <strong>macOS-Apple-chip.dmg</strong> or <strong>macOS-Intel.dmg</strong>, <strong>Linux .AppImage</strong>, or <strong>Android.apk</strong>.</p>
       </div>

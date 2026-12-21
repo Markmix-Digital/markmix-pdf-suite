@@ -57,7 +57,7 @@ const TESTS: [string, () => Promise<string>][] = [
     const png = new Uint8Array(await (await blobOf(photo(320, 240))).arrayBuffer())
     const doc = new Document({ sections: [{ children: [new Paragraph({ children: [new TextRun({ text: 'Markmix self-test', bold: true, size: 40 })] }), new Paragraph({ children: [new ImageRun({ data: png, type: 'png', transformation: { width: 320, height: 240 } } as any)] })] }] })
     const file = new File([await Packer.toBlob(doc)], 'selftest.docx')
-    const { libreOfficeAvailable, officeToPdf } = await import('../lib/libreoffice'); if (!libreOfficeAvailable()) throw new Error('not available on this device')
+    const { libreOfficeAvailable, officeToPdf } = await import('../lib/libreoffice'); if (!libreOfficeAvailable()) { if (/Linux/.test(navigator.userAgent) && !/Android|Chrome\//.test(navigator.userAgent)) return 'not included on Linux (built-in converter is used)'; throw new Error('not available on this device') }
     const t0 = performance.now(); const pdf = await officeToPdf(file, () => {}, 540_000); return `PDF ${pdf.length} bytes (incl. start-up ${Math.round((performance.now() - t0) / 1000)}s)`
   }],
   ['FFmpeg (video & audio)', async () => {

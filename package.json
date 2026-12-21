@@ -10,7 +10,8 @@
     "build": "node scripts/copy-engines.mjs && tsc --noEmit && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "build:desktop": "cross-env VITE_DESKTOP=1 node scripts/copy-engines.mjs && tsc --noEmit && cross-env VITE_DESKTOP=1 vite build --outDir dist-desktop --emptyOutDir && node scripts/desktop-assets.mjs",
-    "fetch-models": "node scripts/fetch-models.mjs"
+    "fetch-models": "node scripts/fetch-models.mjs",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
