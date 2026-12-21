@@ -117,10 +117,14 @@ if (withAI) {
     return text.split('\n')[0].slice(0, 60)
   })
   await check('image-enhancer', async () => {
+    // Enhancing starts by itself once a photo is picked; on computers with a graphics chip the AI
+    // detail step runs too (the test machine has none, so only the quick fixes are checked here).
     await open('image-enhancer'); await pick(['photo.jpg'])
-    await button('Enhance photo').click()
-    await page.waitForSelector('text=Save photo', { timeout: 300000 })
-    return 'enhanced'
+    const save = page.getByRole('button', { name: 'Save photo' })
+    await save.waitFor({ timeout: 300000 })
+    await page.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent?.includes('Save photo')); return b && !b.disabled }, null, { timeout: 300000 })
+    await save.click()
+    return downloadFirst()
   })
 }
 
