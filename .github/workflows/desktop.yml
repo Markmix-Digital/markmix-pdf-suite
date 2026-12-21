@@ -140,21 +140,25 @@ jobs:
             Write-Host "$name is running."
             Stop-Process -Id $p.Id -Force; Start-Sleep -Seconds 3
           }
-          # Cut this machine off the internet for the app (outbound firewall block on everything).
-          New-NetFirewallRule -DisplayName "No internet for test" -Direction Outbound -Action Block -RemoteAddress Internet | Out-Null
+          # Cut the app off the internet: block its web engine (WebView2) and the app itself.
+          $engines = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application" -Recurse -Filter msedgewebview2.exe -ErrorAction SilentlyContinue
+          foreach ($e in $engines) { New-NetFirewallRule -DisplayName "No internet for test" -Direction Outbound -Action Block -Program $e.FullName | Out-Null }
+          Write-Host "Blocked internet for $($engines.Count) WebView2 engine(s)"
 
           # 1. Installer: silent install for this user, then start the installed app.
           Start-Process -FilePath "out/Markmix-PDF-Suite-$v-Setup.exe" -ArgumentList "/S" -Wait
           $installed = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter "Markmix PDF Suite.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $installed) { Write-Error "The installer did not install the app"; exit 1 }
           Write-Host "Installed at $($installed.FullName)"
+          New-NetFirewallRule -DisplayName "No internet for test" -Direction Outbound -Action Block -Program $installed.FullName | Out-Null
           Try-App $installed.FullName "installed-app"
 
           # 2. Portable: unzip and start from the folder.
           Expand-Archive "out/Markmix-PDF-Suite-$v-Portable.zip" -DestinationPath portable-test
+          New-NetFirewallRule -DisplayName "No internet for test" -Direction Outbound -Action Block -Program (Resolve-Path "portable-test/Markmix PDF Suite Portable/Markmix PDF Suite.exe").Path | Out-Null
           Try-App "portable-test/Markmix PDF Suite Portable/Markmix PDF Suite.exe" "portable-app"
 
-          Remove-NetFirewallRule -DisplayName "No internet for test"
+          Get-NetFirewallRule -DisplayName "No internet for test" | Remove-NetFirewallRule
 
       - name: Keep the screenshots
         if: always()
