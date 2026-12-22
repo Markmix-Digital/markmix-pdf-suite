@@ -80,6 +80,9 @@ jobs:
     timeout-minutes: 120
     env:
       V: ${{ needs.frontend.outputs.version }}
+      # Free Windows code signing through SignPath Foundation (for open-source projects). Switches on
+      # by itself once the SIGNPATH_API_TOKEN secret and the SIGNPATH_* variables are added (docs/DISTRIBUTION.md).
+      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -138,6 +141,39 @@ jobs:
               ;;
           esac
           ls -la out
+
+      - name: Code signing (Windows, SignPath) - send the unsigned files
+        if: runner.os == 'Windows' && env.HAS_SIGNPATH == 'true'
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: |
+            out/*.exe
+            out/*.msi
+            portable/Markmix PDF Suite Portable/Markmix PDF Suite.exe
+      - name: Code signing (Windows, SignPath) - sign
+        if: runner.os == 'Windows' && env.HAS_SIGNPATH == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+      - name: Code signing (Windows, SignPath) - use the signed files
+        if: runner.os == 'Windows' && env.HAS_SIGNPATH == 'true'
+        shell: bash
+        run: |
+          ls -R signed | head -20
+          find signed -name '*Setup.exe' -exec cp {} "out/Markmix-PDF-Suite-$V-Windows-Setup.exe" \;
+          find signed -name '*.msi' -exec cp {} "out/Markmix-PDF-Suite-$V-Windows.msi" \;
+          P=$(find signed -name 'Markmix PDF Suite.exe' | head -1)
+          if [ -n "$P" ]; then cp "$P" "portable/Markmix PDF Suite Portable/Markmix PDF Suite.exe"; rm -f out/*Portable.zip; (cd portable && 7z a -tzip -mx=9 "../out/Markmix-PDF-Suite-$V-Windows-Portable.zip" "Markmix PDF Suite Portable" >/dev/null); fi
+          echo "Signed with SignPath."
 
       # Start the real app with its built-in self-test (every engine and AI model on generated
       # files), wait for it to finish and keep a small screenshot in the log.
@@ -297,9 +333,60 @@ jobs:
           name: app-android
           path: out/*
 
+  ios:
+    name: iOS (unsigned, for SideStore / AltStore)
+    needs: frontend
+    if: github.event_name == 'push' || inputs.android
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      V: ${{ needs.frontend.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-desktop
+          path: dist-desktop
+      - name: Leave LibreOffice out (Safari's engine on iPhone can't run it; the built-in converter is used)
+        run: rm -rf dist-desktop/engines/libreoffice
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save @tauri-apps/cli@^2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+          key: ios
+      - name: Prepare the Xcode project
+        working-directory: desktop
+        run: npx tauri ios init --ci
+      - name: Build (no Apple account needed)
+        working-directory: desktop
+        run: npx tauri ios build --no-sign --target aarch64 --ci
+      - name: Package the .ipa
+        run: |
+          mkdir -p out
+          IPA=$(find desktop/src-tauri/gen/apple -name '*.ipa' | head -1)
+          if [ -z "$IPA" ]; then
+            ARCHIVE=$(find desktop/src-tauri/gen/apple -name '*.xcarchive' -maxdepth 4 | head -1)
+            APP=$(find "$ARCHIVE/Products/Applications" -maxdepth 1 -name '*.app' | head -1)
+            mkdir -p /tmp/ipa/Payload && cp -R "$APP" /tmp/ipa/Payload/
+            (cd /tmp/ipa && zip -qry "$GITHUB_WORKSPACE/out/Markmix-PDF-Suite-$V-iOS-unsigned.ipa" Payload)
+          else
+            cp "$IPA" "out/Markmix-PDF-Suite-$V-iOS-unsigned.ipa"
+          fi
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-ios
+          path: out/*
+
   release:
     name: Publish
-    needs: [frontend, desktop, android]
+    needs: [frontend, desktop, android, ios]
     if: always() && needs.frontend.result == 'success' && needs.desktop.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.publish)
     runs-on: ubuntu-latest
     steps:
@@ -325,11 +412,80 @@ jobs:
             | **Mac** | `macOS-Apple-chip.dmg` (M1, M2, M3, M4) · `macOS-Intel.dmg` (older Macs) |
             | **Linux** | `.AppImage` (any distro, no install) · `.deb` (Ubuntu, Debian, Mint) · `.rpm` (Fedora, openSUSE) |
             | **Android** | `Android.apk` (Android 8 or newer, 64-bit phones) |
+            | **iPhone / iPad** | `iOS-unsigned.ipa`: install with the free [SideStore](https://sidestore.io) or [AltStore](https://altstore.io) and your own Apple ID. Or open [markmixpdf.vercel.app](https://markmixpdf.vercel.app) in Safari → Share → **Add to Home Screen** (works offline too) |
 
             **First-time opening**
             - **Windows:** if you see "Windows protected your PC", click **More info → Run anyway** (the app isn't code-signed yet).
-            - **Mac:** right-click the app → **Open** → **Open** (first time only).
+            - **Mac:** right-click the app → **Open** → **Open** (first time only). If macOS still refuses, open Terminal and run: `xattr -dr com.apple.quarantine "/Applications/Markmix PDF Suite.app"`
             - **Android:** allow "Install unknown apps" for your browser or file manager when asked.
             - **Linux AppImage:** right-click → Properties → allow executing, or `chmod +x` it.
+            - **iPhone (SideStore/AltStore):** apps installed with a free Apple ID must be refreshed every 7 days; the store app does it for you.
 
             Free and open source. If it helps you, please [support the project](https://markmix-digital.vercel.app/donate?project=markmix-pdf-suite).
+
+  # Free: lists each new Windows release in Microsoft's winget catalogue (winget install MarkmixDigital.MarkmixPDFSuite).
+  # Runs only when the WINGET_TOKEN secret exists (a GitHub token; see docs/DISTRIBUTION.md).
+  winget:
+    name: Submit to winget (Windows Package Manager)
+    needs: [frontend, release]
+    if: always() && needs.release.result == 'success'
+    runs-on: windows-latest
+    env:
+      V: ${{ needs.frontend.outputs.version }}
+      HAS_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
+    steps:
+      - name: Write the manifest and submit
+        if: env.HAS_TOKEN == 'true'
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          $url = "https://github.com/Markmix-Digital/markmix-pdf-suite/releases/download/v$env:V/Markmix-PDF-Suite-$env:V-Windows-Setup.exe"
+          Invoke-WebRequest $url -OutFile setup.exe
+          $sha = (Get-FileHash setup.exe -Algorithm SHA256).Hash
+          $id = "MarkmixDigital.MarkmixPDFSuite"
+          $dir = "manifests/m/MarkmixDigital/MarkmixPDFSuite/$env:V"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          @"
+          PackageIdentifier: $id
+          PackageVersion: $env:V
+          DefaultLocale: en-US
+          ManifestType: version
+          ManifestVersion: 1.6.0
+          "@ | Set-Content "$dir/$id.yaml" -Encoding utf8
+          @"
+          PackageIdentifier: $id
+          PackageVersion: $env:V
+          InstallerType: nullsoft
+          Scope: user
+          InstallModes: [interactive, silent]
+          UpgradeBehavior: install
+          Installers:
+          - Architecture: x64
+            InstallerUrl: $url
+            InstallerSha256: $sha
+          ManifestType: installer
+          ManifestVersion: 1.6.0
+          "@ | Set-Content "$dir/$id.installer.yaml" -Encoding utf8
+          @"
+          PackageIdentifier: $id
+          PackageVersion: $env:V
+          PackageLocale: en-US
+          Publisher: Markmix Digital
+          PublisherUrl: https://markmix-digital.vercel.app
+          PackageName: Markmix PDF Suite
+          PackageUrl: https://markmixpdf.vercel.app
+          License: AGPL-3.0
+          LicenseUrl: https://github.com/Markmix-Digital/markmix-pdf-suite/blob/main/LICENSE.md
+          ShortDescription: 35 free PDF, image and document tools that work offline.
+          Description: Merge, compress, convert, edit, sign and scan PDFs, compress any file, remove backgrounds, make passport photos and write documents. Everything runs on your computer.
+          Tags: [pdf, compress, convert, ocr, offline, free, open-source]
+          ReleaseNotesUrl: https://github.com/Markmix-Digital/markmix-pdf-suite/releases/tag/v$env:V
+          ManifestType: defaultLocale
+          ManifestVersion: 1.6.0
+          "@ | Set-Content "$dir/$id.locale.en-US.yaml" -Encoding utf8
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          .\wingetcreate.exe submit --token $env:WINGET_TOKEN --prtitle "New package: Markmix PDF Suite $env:V" $dir
+      - name: Not set up yet
+        if: env.HAS_TOKEN != 'true'
+        run: echo "Add the WINGET_TOKEN secret to list new versions in winget automatically (docs/DISTRIBUTION.md)."

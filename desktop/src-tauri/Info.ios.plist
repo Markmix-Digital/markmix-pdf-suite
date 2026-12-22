@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>Take photos of documents to scan them into PDFs. Photos stay on your iPhone.</string>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>Choose photos to convert, compress or edit. They stay on your iPhone.</string>
+  <key>NSPhotoLibraryAddUsageDescription</key>
+  <string>Save finished images to your Photos.</string>
+  <key>UIFileSharingEnabled</key>
+  <true/>
+  <key>LSSupportsOpeningDocumentsInPlace</key>
+  <true/>
+</dict>
+</plist>

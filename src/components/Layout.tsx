@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Moon, Sun, Heart, X } from 'lucide-react'
+import { Moon, Sun, Heart, X, LayoutGrid } from 'lucide-react'
+import { Sidebar } from './Sidebar'
 import { preloadProps, useSuite } from '../tools/registry'
 import { refreshConfig } from '../lib/siteConfig'
 import { DESKTOP } from '../lib/platform'
@@ -62,6 +63,8 @@ function UpdateBar() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const { config } = useSuite()
+  const [menu, setMenu] = useState(false)
+  const closeMenu = useCallback(() => setMenu(false), [])
   useEffect(() => { refreshConfig() }, [])
   const s = config.support
   return (
@@ -69,21 +72,28 @@ export function Layout({ children }: { children: ReactNode }) {
       {DESKTOP && <UpdateBar />}
       <Announcement />
       <header className="header">
-        <div className="container header-inner">
+        <div className="header-inner header-wide">
+          <button className="btn btn-sm btn-outline tools-toggle" aria-expanded={menu} aria-label="Show all tools" onClick={() => setMenu(m => !m)}>
+            <LayoutGrid size={17} /> <span>Tools</span>
+          </button>
           <Link to="/" className="brand">
             <img src="/icons/logo.svg" alt="" />
             <span>Markmix PDF Suite<small>by Markmix Digital</small></span>
           </Link>
           <nav className="nav">
-            <NavLink to="/" className="hide-sm">All tools</NavLink>
             <NavLink to="/support" className="hide-sm">Support</NavLink>
             {s.show && s.inHeader && <a className="btn btn-sm btn-donate" href={s.href} target="_blank" rel="noopener"><Heart size={15} /> {s.button}</a>}
             <ThemeToggle />
           </nav>
         </div>
       </header>
-      <main>{children}</main>
-      <Footer />
+      <div className="shell">
+        <Sidebar open={menu} onClose={closeMenu} />
+        <div className="shell-main">
+          <main>{children}</main>
+          <Footer />
+        </div>
+      </div>
     </>
   )
 }

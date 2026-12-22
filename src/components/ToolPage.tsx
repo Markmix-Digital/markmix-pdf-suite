@@ -31,7 +31,7 @@ export default function ToolPage() {
             {tool.note || 'This tool is being improved and will be back shortly. Please try again later.'}
           </div>
         ) : Comp ? (
-          <Suspense fallback={<div className="panel status" style={{ textAlign: 'center' }}><Loader2 className="spin" size={20} style={{ verticalAlign: -4 }} /> Loading tool…</div>}>
+          <Suspense fallback={<div className="panel status tool-loading" style={{ textAlign: 'center' }}><Loader2 className="spin" size={20} style={{ verticalAlign: -4 }} /> Loading tool…</div>}>
             <Comp />
           </Suspense>
         ) : (

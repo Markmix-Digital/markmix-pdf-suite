@@ -1,6 +1,6 @@
 [package]
 name = "markmix-pdf-suite"
-version = "1.3.1"
+version = "1.4.0"
 description = "Markmix PDF Suite: 34 free PDF, image and document tools that work offline"
 authors = ["Markmix Digital"]
 license = "AGPL-3.0-or-later"
