@@ -4,6 +4,8 @@ import { Moon, Sun, Heart, X } from 'lucide-react'
 import { preloadProps, useSuite } from '../tools/registry'
 import { refreshConfig } from '../lib/siteConfig'
 import { DESKTOP } from '../lib/platform'
+import { useUpdate } from '../lib/updates'
+import { formatBytes } from '../lib/files'
 
 export const SITE = 'https://markmixpdf.vercel.app'
 export const MARKMIX = 'https://markmix-digital.vercel.app'
@@ -44,12 +46,27 @@ function Announcement() {
   )
 }
 
+/** Apps only: "A new version is available" with a download for this device. */
+function UpdateBar() {
+  const { update, later } = useUpdate()
+  if (!update) return null
+  return (
+    <div className="announce promo" role="status">
+      <div className="container announce-inner">
+        <span>Markmix PDF Suite <strong>{update.version}</strong> is available. <a href={update.url} target="_blank" rel="noopener">Download{update.size ? ` (${formatBytes(update.size)})` : ''}</a> · <a href={update.page} target="_blank" rel="noopener">What's new</a></span>
+        <button className="btn btn-sm" style={{ background: 'rgba(255,255,255,.2)', color: '#fff', border: 0 }} onClick={later}>Later</button>
+      </div>
+    </div>
+  )
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const { config } = useSuite()
   useEffect(() => { refreshConfig() }, [])
   const s = config.support
   return (
     <>
+      {DESKTOP && <UpdateBar />}
       <Announcement />
       <header className="header">
         <div className="container header-inner">
@@ -99,7 +116,7 @@ function Footer() {
             <h4>Markmix</h4>
             {config.support.show && <a href={config.support.href} target="_blank" rel="noopener"><Heart size={13} style={{ verticalAlign: -2 }} /> Donate</a>}
             <Link to="/support">Support Markmix</Link>
-            <Link to="/offline">{DESKTOP ? 'Works offline' : 'Use offline · Windows app'}</Link>
+            <Link to="/offline">{DESKTOP ? 'About this app · Updates' : 'Use offline · Get the app'}</Link>
             <Link to="/privacy">Privacy</Link>
             <Link to="/changelog">What's new</Link>
             <Link to="/feedback">Feedback & bugs</Link>

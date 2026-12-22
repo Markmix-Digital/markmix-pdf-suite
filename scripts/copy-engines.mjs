@@ -48,7 +48,7 @@ for (const [from, to] of copies) {
 // pictures can wait for a thread that never starts (it freezes). 8 ready threads and at most
 // 2 parallel picture jobs fixes that, while keeping start-up and memory use reasonable.
 const soffice = out('libreoffice/soffice.js')
-if (existsSync(soffice)) {
+if (process.env.VITE_DESKTOP === '1' && existsSync(soffice)) {
   let js = readFileSync(soffice, 'utf8')
   js = js.replace('var pthreadPoolSize=4;', `var pthreadPoolSize=${process.env.LO_THREADS || 8};`)
     .replace('Module.preRun.push(function(){ENV.SAL_LOG="+WARN"})', 'Module.preRun.push(function(){ENV.SAL_LOG="+WARN";ENV.MAX_CONCURRENCY="2"})')
@@ -57,7 +57,7 @@ if (existsSync(soffice)) {
   // The first start on a slower computer can take longer than the library's 2-minute limit.
   const w = out('libreoffice/browser.worker.global.js')
   const wjs = readFileSync(w, 'utf8')
-  if (!wjs.includes('"WASM initialization timeout")),12e4')) throw new Error('LibreOffice timeout patch did not apply')
+  if (!wjs.includes('"WASM initialization timeout")),12e4') && !wjs.includes('"WASM initialization timeout")),6e5')) throw new Error('LibreOffice timeout patch did not apply')
   writeFileSync(w, wjs.replace('"WASM initialization timeout")),12e4', '"WASM initialization timeout")),6e5'))
 }
 // Some system browser engines (WebKit on Linux and macOS) run multi-threaded WebAssembly but hide

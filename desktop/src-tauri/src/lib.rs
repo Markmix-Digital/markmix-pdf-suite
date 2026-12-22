@@ -88,7 +88,12 @@ pub fn run() {
             {
                 let port = start_local_server(app.handle());
                 let url: tauri::Url = format!("http://127.0.0.1:{port}/{hash}").parse().unwrap();
+                // The portable Windows app (unzipped anywhere) updates with the portable zip;
+                // the installed one lives under ...\AppData\Local\Markmix PDF Suite.
+                let exe = std::env::current_exe().map(|p| p.to_string_lossy().to_lowercase()).unwrap_or_default();
+                let portable = cfg!(windows) && !exe.contains("appdata") && !exe.contains("program files");
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
+                    .initialization_script(&format!("window.__MX_PORTABLE__ = {portable};"))
                     .title("Markmix PDF Suite")
                     .inner_size(1200.0, 820.0)
                     .min_inner_size(380.0, 560.0)

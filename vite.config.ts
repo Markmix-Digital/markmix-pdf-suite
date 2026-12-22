@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { readdirSync, statSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 /** Writes dist/offline-files.json: every file the tools need, for the "Use offline" button. */
@@ -29,7 +29,10 @@ function offlineList() {
   }
 }
 
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     offlineList(),
