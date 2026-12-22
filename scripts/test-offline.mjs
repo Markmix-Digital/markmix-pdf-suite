@@ -158,10 +158,11 @@ server.close()
 
 // The landing-page settings are fetched from markmix-digital.vercel.app when online; offline the
 // app must simply carry on with its saved or built-in settings. Nothing else may go online.
-const unexpected = outside.filter(u => !u.startsWith('https://markmix-digital.vercel.app/api/pdf-suite'))
+// The update check (api.github.com) is also allowed: offline it simply finds nothing.
+const unexpected = outside.filter(u => !u.startsWith('https://markmix-digital.vercel.app/api/pdf-suite') && !u.startsWith('https://api.github.com/repos/Markmix-Digital/markmix-pdf-suite/releases/latest'))
 for (const r of results) console.log(`${r[1] === 'ok' ? '✓' : '✗'} ${r[0].padEnd(28)} ${r[2].padStart(6)}  ${r[3]}`)
 console.log(`High-quality engines used: ${[...engines].join(', ') || 'none'}`)
-console.log(`Requests that tried to go online: ${outside.length} (allowed: settings check only)`)
+console.log(`Requests that tried to go online: ${outside.length} (allowed: settings and update checks only)`)
 for (const u of [...new Set(unexpected)]) console.log(`   ✗ ${u}`)
 if (pageErrors.length) console.log('Page errors:\n  ' + pageErrors.slice(0, 5).join('\n  '))
 const failed = results.filter(r => r[1] !== 'ok').length + (unexpected.length ? 1 : 0)
