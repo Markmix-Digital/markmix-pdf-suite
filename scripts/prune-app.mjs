@@ -13,7 +13,7 @@ let freed = 0
 const drop = rel => { const p = join(dir, rel); if (existsSync(p)) { freed += size(p); rmSync(p, { recursive: true, force: true }); console.log('  removed', rel) } }
 
 const phone = mode === 'mobile'
-drop(phone ? 'models/transformers/Xenova/modnet/onnx/model.onnx' : 'models/transformers/Xenova/modnet/onnx/model_quantized.onnx')
+drop(phone ? 'models/Xenova/modnet/onnx/model.onnx' : 'models/Xenova/modnet/onnx/model_quantized.onnx')
 if (phone) {
   drop('engines/libreoffice')
   drop('engines/ffmpeg-mt')
@@ -22,13 +22,13 @@ if (phone) {
 }
 
 // IMG.LY background removal: keep one ISNet model and the chunks it needs.
-const res = join(dir, 'models/imgly/resources.json')
+const res = join(dir, 'engines/imgly/resources.json')
 if (existsSync(res)) {
   const all = JSON.parse(readFileSync(res, 'utf8'))
   const unwanted = phone ? '/models/isnet_fp16' : '/models/isnet_quint8'
   const keep = Object.fromEntries(Object.entries(all).filter(([k]) => k !== unwanted))
   const used = new Set(Object.values(keep).flatMap(e => e.chunks.map(c => c.name)))
-  for (const c of all[unwanted]?.chunks ?? []) if (!used.has(c.name)) drop(join('models/imgly', c.name))
+  for (const c of all[unwanted]?.chunks ?? []) if (!used.has(c.name)) drop(join('engines/imgly', c.name))
   writeFileSync(res, JSON.stringify(keep))
 }
 console.log(`Prepared for ${mode}: ${(freed / 1048576).toFixed(0)} MB left out`)
