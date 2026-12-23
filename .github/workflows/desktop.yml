@@ -396,11 +396,23 @@ jobs:
           path: out
           merge-multiple: true
       - run: rm -f out/unsigned-test-only.apk; ls -la out
+      # Older versions are always kept. A finished release is never overwritten: raise the version number for new builds.
+      - name: Keep finished releases untouched
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.frontend.outputs.version }}
+        run: |
+          N=$(gh api "repos/${{ github.repository }}/releases/tags/v$V" -q '.assets|length' 2>/dev/null || echo 0)
+          if [ "$N" -ge 10 ]; then
+            echo "::error::Release v$V is already published with $N files and is kept as it is. Raise the version (package.json, tauri.conf.json, Cargo.toml) to publish a new one."
+            exit 1
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.frontend.outputs.version }}
           name: Markmix PDF Suite ${{ needs.frontend.outputs.version }}
           make_latest: true
+          overwrite_files: false
           files: out/*
           body: |
             **All 35 tools, working fully offline**, now with **Compress Files** (photos, PDFs, Office files, videos, music and any file, at the same quality) and high-quality engines built in: **LibreOffice** on Windows, Mac and Android (perfect Word, Excel and PowerPoint to PDF, including .doc/.xls/.ppt and OpenDocument), **Ghostscript** (stronger PDF compression), a multi-core **video engine**, the most accurate English OCR, and larger AI models for background removal and photo enhancement. Your files never leave your device.
