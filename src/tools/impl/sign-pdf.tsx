@@ -3,7 +3,7 @@ import { PDFDocument } from '@cantoo/pdf-lib'
 import { Plus, CalendarDays, Copy, Trash2 } from 'lucide-react'
 import { FileDrop } from '../../components/FileDrop'
 import { Result, Progress, ErrorNote } from '../../components/Result'
-import { useJob } from '../../components/useJob'
+import { useJob, tick } from '../../components/useJob'
 import { usePdf } from '../../components/usePdf'
 import { PageEditor, newId, type EditorItem } from '../../components/PageEditor'
 import { ItemView } from '../../components/ItemView'
@@ -50,9 +50,12 @@ export default function SignPdf() {
     setItems(l => [...l, ...copies])
   }
 
-  const finish = () => job.run(async () => {
+  const finish = () => job.run(async p => {
+    p(0.1, 'Reading the PDF…'); await tick()
     const doc = await PDFDocument.load(pdf.bytes!)
+    p(0.35, `Placing ${items.length} item${items.length === 1 ? '' : 's'}…`); await tick()
     await applyItems(doc, items)
+    p(0.65, 'Saving the signed PDF…'); await tick()
     return [{ name: `${baseName(pdf.file!.name)}-signed.pdf`, blob: pdfBlob(await doc.save()) }]
   })
 

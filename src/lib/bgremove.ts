@@ -3,7 +3,7 @@
 //    Fast, and ideal for passport photos, selfies and portraits.
 //  • "objects": IMG.LY's ISNet (AGPL-3.0), about 40 MB. Better for products, animals and anything else.
 // Both download once and are then cached by the browser, so they also work offline.
-import { HQ, IMGLY_PATH, oneTime, setupTransformers } from './platform'
+import { HQ_AI, IMGLY_PATH, oneTime, setupTransformers } from './platform'
 
 export type BgMode = 'people' | 'objects'
 export const BG_SIZES: Record<BgMode, string> = { people: '15 MB', objects: '45 MB' }
@@ -25,7 +25,7 @@ function loadModnet(onProgress?: Progress) {
       onProgress?.(v * 0.6, `Getting the AI ready${oneTime(BG_SIZES.people)}… ${Math.round(v * 100)}%`)
     }
     const [model, processor] = await Promise.all([
-      AutoModel.from_pretrained('Xenova/modnet', { dtype: HQ ? 'fp32' : 'q8', device: 'wasm', progress_callback } as any),
+      AutoModel.from_pretrained('Xenova/modnet', { dtype: HQ_AI ? 'fp32' : 'q8', device: 'wasm', progress_callback } as any),
       AutoProcessor.from_pretrained('Xenova/modnet', { progress_callback } as any)
     ])
     return { model, processor, RawImage }
@@ -65,7 +65,7 @@ async function removeWithIsnet(image: Blob, onProgress?: Progress): Promise<Blob
   const { removeBackground } = await import('@imgly/background-removal')
   return removeBackground(image, {
     // The apps carry the higher-precision model for cleaner edges.
-    model: HQ ? 'isnet_fp16' : 'isnet_quint8',
+    model: HQ_AI ? 'isnet_fp16' : 'isnet_quint8',
     ...(IMGLY_PATH ? { publicPath: IMGLY_PATH } : {}),
     output: { format: 'image/png', quality: 1 },
     progress: (key: string, current: number, total: number) => {

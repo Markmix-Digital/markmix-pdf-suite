@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.4.1",
+    "date": "December 2026",
+    "changes": [
+      "Android and iPhone apps show the Markmix PDF Suite logo again.",
+      "Android app: pages fit the screen properly, never hide behind the status bar, navigation bar or keyboard, and keep their shape with large phone text settings.",
+      "Much faster on phones: the phone apps use the fast AI models (background removal, photo enhancer, text reading), and the Android download is much smaller.",
+      "Every tool now shows live progress: the current step, percentage, time so far and about how long is left. The screen stays awake while it works."
+    ]
+  },
+  {
     "version": "1.4.0",
     "date": "December 2026",
     "changes": [

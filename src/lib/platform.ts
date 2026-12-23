@@ -6,6 +6,14 @@ export const DESKTOP = import.meta.env.VITE_DESKTOP === '1'
  *  multi-threaded video and larger AI models. The website keeps the lighter, quick-to-load ones. */
 export const HQ = DESKTOP
 
+/** The Android and iPhone/iPad apps. They carry the engines too, but phones get the fast versions of the
+ *  AI models: the computer-sized ones are 3–5x slower on a phone's processor for a difference you can't see on a phone screen. */
+export const MOBILE = DESKTOP && typeof navigator !== 'undefined' &&
+  (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+
+/** Large, slower AI models: computers only. */
+export const HQ_AI = HQ && !MOBILE
+
 /** Point Transformers.js at the right place for models and its engine. */
 export function setupTransformers(env: any) {
   if (DESKTOP) {

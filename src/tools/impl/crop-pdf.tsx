@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { PDFDocument } from '@cantoo/pdf-lib'
 import { FileDrop } from '../../components/FileDrop'
 import { Result, Progress, ErrorNote } from '../../components/Result'
-import { useJob } from '../../components/useJob'
+import { useJob, tick } from '../../components/useJob'
 import { usePdf } from '../../components/usePdf'
 import { baseName, pdfBlob } from '../../lib/files'
 import { renderPageFit } from '../../lib/pdf'
@@ -35,8 +35,10 @@ export default function CropPdf() {
     return () => { ok = false }
   }, [pdf.doc, pageNo])
 
-  const save = () => job.run(async () => {
+  const save = () => job.run(async p => {
+    p(0.1, 'Reading the PDF…'); await tick()
     const doc = await PDFDocument.load(pdf.bytes!)
+    p(0.35, 'Cropping the pages…'); await tick()
     doc.getPages().forEach((pg, i) => {
       if (scope === 'one' && i !== pageNo - 1) return
       const { width: W, height: H } = displaySize(pg)
@@ -48,6 +50,7 @@ export default function CropPdf() {
       pg.setMediaBox(x, y, w, h)
       pg.setCropBox(x, y, w, h)
     })
+    p(0.6, 'Saving the new PDF…'); await tick()
     return [{ name: `${baseName(pdf.file!.name)}-cropped.pdf`, blob: pdfBlob(await doc.save()) }]
   })
 

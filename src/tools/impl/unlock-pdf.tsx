@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { FileDrop } from '../../components/FileDrop'
 import { Result, Progress, ErrorNote } from '../../components/Result'
-import { useJob } from '../../components/useJob'
+import { useJob, tick } from '../../components/useJob'
 import { baseName, pdfBlob, readBytes } from '../../lib/files'
 import { runQpdf, useWarmQpdf } from '../../lib/qpdf'
 import { openPdf, PasswordError } from '../../lib/pdf'
@@ -13,8 +13,10 @@ export default function UnlockPdf() {
   const [needPw, setNeedPw] = useState(false)
   const job = useJob()
 
-  const go = (f: File, password: string) => job.run(async () => {
+  const go = (f: File, password: string) => job.run(async p => {
+    p(0.1, 'Reading the PDF…'); await tick()
     const bytes = await readBytes(f)
+    p(0.3, 'Checking the password…'); await tick()
     // Check the password with pdf.js first, so we can give a clear message.
     try {
       const d = await openPdf(bytes, password || undefined)
@@ -26,6 +28,7 @@ export default function UnlockPdf() {
       }
       throw e
     }
+    p(0.55, 'Removing the password…'); await tick()
     const out = await runQpdf([`--password=${password}`, '--decrypt', '/in.pdf', '/out.pdf'], { '/in.pdf': bytes })
     return [{ name: `${baseName(f.name)}-unlocked.pdf`, blob: pdfBlob(out) }]
   })

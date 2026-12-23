@@ -4,7 +4,7 @@ import { RotateCw, RotateCcw } from 'lucide-react'
 import { FileDrop } from '../../components/FileDrop'
 import { PageThumb } from '../../components/PdfThumbs'
 import { Result, Progress, ErrorNote } from '../../components/Result'
-import { useJob } from '../../components/useJob'
+import { useJob, tick } from '../../components/useJob'
 import { usePdf } from '../../components/usePdf'
 import { baseName, pdfBlob } from '../../lib/files'
 
@@ -16,9 +16,12 @@ export default function RotatePdf() {
   const all = (d: number) => setRot(Array.from({ length: n }, (_, i) => ((rot[i] ?? 0) + d + 360) % 360))
   const one = (i: number, d: number) => setRot(r => { const x = Array.from({ length: n }, (_, k) => r[k] ?? 0); x[i] = (x[i] + d + 360) % 360; return x })
 
-  const save = () => job.run(async () => {
+  const save = () => job.run(async p => {
+    p(0.1, 'Reading the PDF…'); await tick()
     const doc = await PDFDocument.load(pdf.bytes!)
+    p(0.4, 'Turning the pages…'); await tick()
     doc.getPages().forEach((pg, i) => { if (rot[i]) pg.setRotation(degrees((pg.getRotation().angle + rot[i]) % 360)) })
+    p(0.6, 'Saving the new PDF…'); await tick()
     return [{ name: `${baseName(pdf.file!.name)}-rotated.pdf`, blob: pdfBlob(await doc.save()) }]
   })
 

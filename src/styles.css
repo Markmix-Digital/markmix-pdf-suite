@@ -183,7 +183,19 @@ label.field, div.field { display: grid; gap: 6px; font-size: 14px; font-weight: 
 .thumb .mini:hover { background: var(--brand); color: #fff; }
 
 .progress { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
-.progress div { height: 100%; background: linear-gradient(90deg, var(--brand), var(--accent)); transition: width .2s; }
+.progress div { height: 100%; background: linear-gradient(90deg, var(--brand), var(--accent)); transition: width .25s linear; position: relative; overflow: hidden; }
+.progress div::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); transform: translateX(-100%); animation: prog-shine 1.4s ease-in-out infinite; }
+.progress-indeterminate div { width: 35%; border-radius: 99px; animation: prog-slide 1.2s ease-in-out infinite; }
+@keyframes prog-shine { to { transform: translateX(100%); } }
+@keyframes prog-slide { from { margin-left: -35%; } to { margin-left: 100%; } }
+.job-progress { gap: 8px; }
+.job-progress-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.job-progress-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.job-progress-pct { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.job-progress-meta { display: flex; justify-content: space-between; gap: 12px; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.job-spinner { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--brand); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .progress div::after, .job-spinner { animation: none; } .progress-indeterminate div { animation-duration: 3s; } }
 .status { font-size: 14px; color: var(--muted); }
 .note { font-size: 13.5px; color: var(--muted); background: var(--surface-2); border-radius: 12px; padding: 10px 14px; }
 .note.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }

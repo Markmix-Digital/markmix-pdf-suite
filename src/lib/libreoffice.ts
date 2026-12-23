@@ -1,7 +1,7 @@
 // LibreOffice (MPL-2.0) compiled to WebAssembly: near-perfect Word, Excel and PowerPoint to PDF.
 // Apps only (about 250 MB, built in). It warms up quietly in the background when the app opens.
 // Conversions never wait long for it: if it isn't ready yet, the built-in converter is used.
-import { HQ } from './platform'
+import { HQ, MOBILE } from './platform'
 
 type State = 'idle' | 'starting' | 'ready' | 'failed'
 let state: State = 'idle'
@@ -14,7 +14,7 @@ export function onLibreOfficeState(f: (s: State) => void) { listeners.add(f); re
 // The Linux system browser engine (WebKitGTK) can't run it (it never finishes starting), so the
 // Linux app leaves it out and uses the built-in converter. Windows, macOS and Android use it.
 const linuxDesktop = typeof navigator !== 'undefined' && /Linux/.test(navigator.userAgent) && !/Android|Chrome\//.test(navigator.userAgent)
-export const libreOfficeAvailable = () => HQ && !linuxDesktop && state !== 'failed' && typeof SharedArrayBuffer !== 'undefined' && crossOriginIsolated
+export const libreOfficeAvailable = () => HQ && !MOBILE && !linuxDesktop && state !== 'failed' && typeof SharedArrayBuffer !== 'undefined' && crossOriginIsolated
 
 function start() {
   if (!libreOfficeAvailable()) return Promise.reject(new Error('LibreOffice is not available on this device'))

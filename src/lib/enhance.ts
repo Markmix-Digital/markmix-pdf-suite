@@ -2,6 +2,7 @@
 // It runs in its own background thread (src/workers/ai.worker.ts) so the page never freezes.
 // The quick photo fixes run in the pixel worker (src/workers/pixels.worker.ts).
 import { canvasImg, imgCanvas } from './pixels'
+import { MOBILE } from './platform'
 
 /** AI only helps photos that are small or blurry from compression; big photos already have the pixels. */
 export const AI_MAX_SIDE = 1600
@@ -56,7 +57,7 @@ export function cancelAI() {
 
 export async function upscaleAI(c: HTMLCanvasElement, scale: 2 | 4, onProgress: (v: number) => void): Promise<HTMLCanvasElement> {
   const img = canvasImg(c)
-  const out = await call<{ data: Uint8ClampedArray; width: number; height: number }>({ op: 'upscale', scale, data: img.data, width: img.width, height: img.height }, [img.data.buffer], onProgress)
+  const out = await call<{ data: Uint8ClampedArray; width: number; height: number }>({ op: 'upscale', scale, light: MOBILE, data: img.data, width: img.width, height: img.height }, [img.data.buffer], onProgress)
   return imgCanvas(out)
 }
 

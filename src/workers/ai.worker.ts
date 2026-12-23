@@ -10,7 +10,9 @@ import m4 from '@upscalerjs/esrgan-medium/4x'
 
 const post = (m: any, t: Transferable[] = []) => (self as unknown as Worker).postMessage(m, t)
 // The apps carry ESRGAN-medium (sharper, more natural detail); the website uses the light ESRGAN-slim.
-const HQ = import.meta.env.VITE_DESKTOP === '1'
+// Phones (the page tells us in each request) use the light model even in the apps: medium is far too slow there.
+const APP = import.meta.env.VITE_DESKTOP === '1'
+let HQ = APP
 const def = (d: any, scale: number) => {
   const m = { ...(HQ ? (scale === 2 ? m2 : m4) : d), path: `/engines/${HQ ? 'esrgan-medium' : 'esrgan-slim'}/x${scale}/model.json` }
   delete m.name; delete m.version; return m
@@ -51,7 +53,8 @@ self.onmessage = async (e: MessageEvent) => {
     if (op === 'cancel') { abort?.abort(); return }
     if (op === 'upscale') {
       await init()
-      const { data, width, height, scale } = e.data as { data: Uint8ClampedArray; width: number; height: number; scale: 2 | 4 }
+      const { data, width, height, scale, light } = e.data as { data: Uint8ClampedArray; width: number; height: number; scale: 2 | 4; light?: boolean }
+      if (light && HQ) { HQ = false; for (const k in ups) delete (ups as any)[k] }
       ups[scale] ??= new Upscaler({ model: def(scale === 2 ? x2 : x4, scale) })
       const input = tf.tidy(() => tf.tensor3d(new Int32Array(data), [height, width, 4], 'int32').slice([0, 0, 0], [height, width, 3]))
       abort = new AbortController()

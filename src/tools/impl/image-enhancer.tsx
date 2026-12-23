@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileDrop } from '../../components/FileDrop'
-import { Result, ErrorNote } from '../../components/Result'
+import { Result, ErrorNote, Progress } from '../../components/Result'
 import { BeforeAfter } from '../../components/BeforeAfter'
 import { baseName, canvasToBlob, type OutFile } from '../../lib/files'
 import { IMAGE_ACCEPT, decodeImage, bitmapToCanvas } from '../../lib/image'
@@ -114,7 +114,7 @@ export default function ImageEnhancer() {
   return (
     <div className="stack">
       <div className="panel stack">
-        {busy && <div className="stack" style={{ gap: 6 }}><div className="status">{progress.label || 'Enhancing…'}</div><div className="progress"><div style={{ width: `${Math.round(progress.v * 100)}%` }} /></div></div>}
+        {busy && <Progress bare value={progress.v} label={progress.label || 'Enhancing…'} />}
         <ErrorNote error={error} />
         {before && <BeforeAfter before={before} after={view?.after ?? before} />}
         {view && <div className="status">Result: {view.w} × {view.h} px{view.ai ? ' · AI restored' : ''}. Drag the slider to compare.</div>}

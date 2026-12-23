@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { FileDrop } from '../../components/FileDrop'
 import { Result, Progress, ErrorNote } from '../../components/Result'
-import { useJob } from '../../components/useJob'
+import { useJob, tick } from '../../components/useJob'
 import { baseName, pdfBlob, readBytes } from '../../lib/files'
 import { runQpdf, useWarmQpdf } from '../../lib/qpdf'
 
@@ -21,7 +21,7 @@ export default function ProtectPdf() {
   const [edit, setEdit] = useState(true)
   const job = useJob()
 
-  const go = () => job.run(async () => {
+  const go = () => job.run(async p => {
     if (pw.length < 4) throw new Error('Use a password with at least 4 characters.')
     if (pw !== pw2) throw new Error('The two passwords don’t match.')
     const restricted = !print || !copy || !edit
@@ -29,7 +29,11 @@ export default function ProtectPdf() {
     const args = ['--encrypt', pw, owner, '256',
       `--print=${print ? 'full' : 'none'}`, `--extract=${copy ? 'y' : 'n'}`, `--modify=${edit ? 'all' : 'none'}`,
       '--', '/in.pdf', '/out.pdf']
-    const out = await runQpdf(args, { '/in.pdf': await readBytes(file!) })
+    p(0.15, 'Reading the PDF…'); await tick()
+    const bytes = await readBytes(file!)
+    p(0.4, 'Locking it with 256-bit AES encryption…'); await tick()
+    const out = await runQpdf(args, { '/in.pdf': bytes })
+    p(0.95, 'Done, preparing your file…')
     return [{ name: `${baseName(file!.name)}-protected.pdf`, blob: pdfBlob(out) }]
   })
 

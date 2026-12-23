@@ -42,7 +42,8 @@ async function hfModel(id, onnx) {
 
 await hfModel('Xenova/trocr-small-handwritten', ['onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'])
 // Full-precision MODNet for the apps (cleaner hair and edges than the web's 8-bit version).
-await hfModel('Xenova/modnet', ['onnx/model.onnx'])
+await hfModel('Xenova/modnet', ['onnx/model.onnx', 'onnx/model_quantized.onnx'])
+// (phones use the 8-bit one: about 4x faster on a phone's processor; computers keep full precision)
 
 // IMG.LY background removal: the files are split into chunks listed in resources.json.
 const imglyVersion = JSON.parse(readFileSync(join(root, 'node_modules/@imgly/background-removal/package.json'), 'utf8')).version
@@ -51,7 +52,7 @@ console.log(`IMG.LY background removal ${imglyVersion}`)
 const resources = JSON.parse(new TextDecoder().decode(await get(`${IMGLY}resources.json`)))
 const keep = {}
 for (const [key, entry] of Object.entries(resources)) {
-  if (/^\/models\/isnet(_quint8)?$/.test(key)) continue // the apps use isnet_fp16 (best quality for its size)
+  if (key === '/models/isnet') continue // computers use isnet_fp16 (best quality for its size), phones the fast isnet_quint8
   keep[key] = entry
   for (const chunk of entry.chunks) await save(`${IMGLY}${chunk.name}`, join(out, 'imgly', chunk.name))
 }
