@@ -12,7 +12,7 @@ Made by [Markmix Digital](https://markmix-digital.vercel.app) · Live at **[mark
 | Category | Tools |
 | --- | --- |
 | **Organize** | Merge PDF · Split PDF · Organize PDF · Compare PDF |
-| **Optimize & Print** | Compress PDF · Repair PDF · Grayscale PDF · Booklet & Print Layout |
+| **Optimize & Print** | Compress Files (images, PDFs, Office, video, audio, any file) · Compress PDF · Repair PDF · Grayscale PDF · Booklet & Print Layout |
 | **Convert to PDF** | JPG to PDF (with camera) · Word to PDF · Excel to PDF · PowerPoint to PDF |
 | **Convert from PDF** | PDF to JPG · PDF to Word · PDF to Excel · PDF to Markdown |
 | **Edit** | Edit PDF · Rotate PDF · Page Numbers · Watermark · Crop PDF · PDF Forms |
@@ -21,13 +21,13 @@ Made by [Markmix Digital](https://markmix-digital.vercel.app) · Live at **[mark
 | **Image Tools** | Image Enhancer · Background Remover · Passport & ID Photo · Image Converter & Resizer |
 | **Write** | Markmix Writer (word processor: save as Word, PDF, TXT, Markdown, HTML, RTF) |
 
-Every tool supports batch processing where it makes sense, and results can be passed straight into another tool.
+Every tool supports batch processing where it makes sense, and results can be passed straight into another tool. The tools are listed in a sidebar beside each page, with the open tool marked, on the web and in every app.
 
 ## Why it's different
 
 - **Private by design.** Everything runs on the user's device with JavaScript and WebAssembly. No file is ever uploaded.
 - **Free for real.** The features other sites charge for (batch, big files, no ads, OCR, signing) are all free.
-- **Works offline.** Install it as an app on a phone or computer (PWA). Engines and AI models are cached after first use.
+- **Works offline.** Install the website as an app (PWA), where engines and AI models are cached after first use, or get the apps below, which have everything built in.
 - **Light on data.** Each tool's code loads only when it's opened. Big downloads (AI models) show their size first.
 - **Share from other apps.** On Android, share a PDF or photo from WhatsApp straight into the suite.
 
@@ -67,7 +67,7 @@ npm run build    # production build in dist/
    - `RESEND_API_KEY` — your [Resend](https://resend.com) API key
    - `FEEDBACK_TO` — the inbox that receives feedback
    - `FEEDBACK_FROM` — a sender on your verified Resend domain (optional)
-3. Optional — donations: fill in the links in `src/pages/Static.tsx` (`SUPPORT_LINKS`). Buttons appear once a link is set.
+3. Optional — donations: the Donate button's link is set in the Markmix Digital dashboard → **PDF Suite**. The links in `src/pages/Static.tsx` (`SUPPORT_LINKS`) are used when none is set there.
 4. Turn on **Web Analytics** in the Vercel project to see visitor numbers (no cookies).
 
 ## Project layout
@@ -78,9 +78,11 @@ src/
   tools/impl/*.tsx     # one file per tool (loaded only when opened)
   lib/                 # PDF, image, OCR, office and scanner engines
   components/          # shared UI: file drop, results, page editor, signature pad…
-  pages/               # home, support, privacy, changelog, feedback, share target
+  pages/               # home, support, privacy, changelog, feedback, share target, app downloads, self-test
 scripts/prerender.mjs  # writes an HTML page per tool for Google and link previews
 api/feedback.ts        # the only server code: sends feedback emails via Resend
+desktop/src-tauri/     # the apps (Windows, macOS, Linux, Android, iOS)
+docs/DISTRIBUTION.md   # signing, stores and updates for the apps
 ```
 
 ### Adding a tool
@@ -90,22 +92,36 @@ api/feedback.ts        # the only server code: sends feedback emails via Resend
 
 That's it — the home page, search, routing, sitemap and SEO page are generated from the list.
 
-## Apps (Windows, macOS, Linux, Android)
+## Apps (Windows, macOS, Linux, Android, iOS)
 
-The apps (Windows, macOS, Linux and Android) are this same suite in a small native window ([Tauri](https://tauri.app)), with every
-engine, OCR language and AI model built in, so all 35 tools work with no internet connection.
-Download it from [Releases](https://github.com/Markmix-Digital/markmix-pdf-suite/releases/latest):
-an installer (`-Setup.exe`), a portable `.zip`, and an `.msi` for offices and schools.
+The apps are this same suite in a small native window ([Tauri](https://tauri.app)), with every engine, OCR language
+and AI model built in, so all 35 tools work with no internet connection from the first launch. They also carry
+stronger engines than the website: LibreOffice for Word, Excel and PowerPoint to PDF (Windows and Mac apps;
+the others use the built-in converter), Ghostscript for stronger PDF compression, a faster video engine and larger AI models.
+Each app checks GitHub once a day and says when a new version is out.
 
-It is built and tested by `.github/workflows/desktop.yml`:
+Download them from [Releases](https://github.com/Markmix-Digital/markmix-pdf-suite/releases/latest):
+
+| Platform | Files |
+| --- | --- |
+| Windows | `-Windows-Setup.exe` installer, `-Windows-Portable.zip` (runs from a USB stick), `-Windows.msi` for offices and schools |
+| macOS | `-macOS-Apple-chip.dmg`, `-macOS-Intel.dmg`. Self-signed, so the first time: right-click the app → **Open** |
+| Linux | `.AppImage`, `.deb`, `.rpm` |
+| Android | `.apk`, signed with Markmix's own key so updates install over each other ([Obtainium](https://obtainium.imranr.dev) can update it automatically) |
+| iPhone / iPad | `-iOS-unsigned.ipa` for [SideStore](https://sidestore.io) or [AltStore](https://altstore.io). Or open the website in Safari → Share → **Add to Home Screen** (works offline) |
+
+Every version stays on the Releases page, and the newest is marked **Latest**. Signing, app stores and
+winget are covered in [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
+
+The apps are built and tested by `.github/workflows/desktop.yml`:
 
 1. `npm run fetch-models` downloads the AI models into `desktop/models`.
 2. `npm run build:desktop` builds the suite with `VITE_DESKTOP=1` into `dist-desktop`.
 3. `node scripts/test-offline.mjs` runs the tools, AI included, with every outside request blocked.
-4. Tauri packs `dist-desktop` into the app (`desktop/src-tauri`), and the release is published.
+4. Tauri packs `dist-desktop` into each app (`desktop/src-tauri`), and the release is published.
 
 To release a new version: bump the version in `package.json`, `desktop/src-tauri/tauri.conf.json` and
-`desktop/src-tauri/Cargo.toml`, then push a tag such as `v1.3.0`.
+`desktop/src-tauri/Cargo.toml`, then push a tag such as `v1.5.0`.
 
 ## Landing page settings
 
@@ -118,7 +134,7 @@ the built-in settings in `src/lib/siteConfig.ts` when offline.
 
 - QR Code Generator · Flatten PDF · Remove Hidden Data · Image Watermark · Read Aloud · Photo Collage · Extract Text
 - Workflows (save a chain of tools and run it in one go)
-- High-quality Office conversion with LibreOffice compiled to WebAssembly (optional download)
+- High-quality Office conversion on the website too, with LibreOffice compiled to WebAssembly (optional download; the Windows and Mac apps already have it)
 - Face restoration in Image Enhancer
 - More languages (French first)
 
